@@ -87,7 +87,7 @@
       : (registry.mockExam ? [registry.mockExam] : []);
 
     var activeTrack = stateApi && typeof stateApi.getActiveTrack === 'function' ? stateApi.getActiveTrack() : 'all';
-    if (activeTrack !== 'all' && activeTrack !== 'dol' && activeTrack !== 'police-admin' && activeTrack !== 'general-info') {
+    if (activeTrack !== 'all' && activeTrack !== 'dol' && activeTrack !== 'police-admin') {
       activeTrack = 'all';
     }
 
@@ -199,11 +199,7 @@
         }
         var agTotal = agLessons.length;
         var agPct = agTotal ? Math.round((agDone / agTotal) * 100) : 0;
-        var agIcon = ag.id === 'police-admin'
-          ? 'fa-solid fa-shield-halved'
-          : ag.id === 'general-info'
-          ? 'fa-solid fa-earth-asia'
-          : 'fa-solid fa-landmark';
+        var agIcon = ag.id === 'police-admin' ? 'fa-solid fa-shield-halved' : 'fa-solid fa-landmark';
 
         return (
           '<div class="card flex flex-col gap-3">' +
@@ -258,11 +254,7 @@
             return renderLessonCard(lesson, stateApi);
           })
           .join('');
-        var agIcon = ag.id === 'police-admin'
-          ? 'fa-solid fa-shield-halved'
-          : ag.id === 'general-info'
-          ? 'fa-solid fa-earth-asia'
-          : 'fa-solid fa-landmark';
+        var agIcon = ag.id === 'police-admin' ? 'fa-solid fa-shield-halved' : 'fa-solid fa-landmark';
 
         return (
           '<section class="space-y-4" aria-labelledby="dir-agency-' +
@@ -336,8 +328,7 @@
     var trackTabs = [
       { id: 'all', label: 'ทุกสนามสอบ (' + allLessons.length + ' บท)' },
       { id: 'dol', label: 'นักวิชาการคอมพิวเตอร์ (กรมที่ดิน)' },
-      { id: 'police-admin', label: 'ตำรวจสายอำนวยการ (ตร.)' },
-      { id: 'general-info', label: 'ความรู้ทั่วไป & ตำแหน่ง 69' }
+      { id: 'police-admin', label: 'ตำรวจสายอำนวยการ (ตร.)' }
     ];
 
     var trackTabsHtml = trackTabs
@@ -362,11 +353,9 @@
         ? 'เจาะลึก 3 วิชาหลักสอบข้าราชการตำรวจสายอำนวยการ 6 บทเรียน (เทคโนโลยีสารสนเทศและ MS Office, ระเบียบงานสารบรรณฯ พ.ศ. 2526–2564 และลักษณะที่ 54, กฎหมายที่ประชาชนควรรู้) พร้อมแบบฝึกหัดท้ายบท 48 ข้อ แฟลชการ์ด และข้อสอบจำลอง 50 ข้อ'
         : activeTrack === 'dol'
         ? 'ปูพื้นฐานวิทยาการคอมพิวเตอร์ 5 บทหลัก เจาะลึกกฎหมายที่ดิน เอกสารสิทธิ์ และ GIS กรมที่ดิน 3 บท พร้อมคู่มือ Diagram & คำสั่ง SQL สำหรับข้อเขียน ลานซ้อม SQL จริง แฟลชการ์ด และข้อสอบจำลอง 50 ข้อ'
-        : activeTrack === 'general-info'
-        ? 'สรุปความรู้ทั่วไป เหตุการณ์ปัจจุบัน และทำเนียบผู้ดำรงตำแหน่งสำคัญของประเทศไทยและหน่วยงานสอบ (ณ พฤศจิกายน พ.ศ. 2569) ยุทธศาสตร์ชาติ 20 ปี แผนพัฒนาฯ ฉบับที่ 13 จริยธรรมข้าราชการ ธรรมาภิบาล และอาเซียน 11 ประเทศรวมติมอร์-เลสเต'
         : 'แพลตฟอร์มเตรียมสอบข้าราชการ 2 สนามสอบ รวม ' +
           allLessons.length +
-          ' บทเรียน: นักวิชาการคอมพิวเตอร์ปฏิบัติการ (กรมที่ดิน), ตำรวจสายอำนวยการ และความรู้ทั่วไป-ทำเนียบตำแหน่ง พ.ศ. 2569 พร้อมแฟลชการ์ด ' +
+          ' บทเรียน: นักวิชาการคอมพิวเตอร์ปฏิบัติการ (กรมที่ดิน) และข้าราชการตำรวจสายอำนวยการ (IT, สารบรรณฯ และกฎหมาย) พร้อมแฟลชการ์ด ' +
           fcTotal +
           ' ใบ และข้อสอบจำลอง ' +
           mockExams.length +
@@ -553,7 +542,7 @@
       '<h3 class="text-base font-semibold">แฟลชการ์ด ' +
       fcTotal +
       ' ใบ</h3>' +
-      '<p class="text-sm text-muted">พลิกการ์ด 3 มิติทบทวน Port, กฎหมายไซเบอร์, เอกสารสิทธิ์, MS Office, งานสารบรรณ, กฎหมาย และทำเนียบตำแหน่ง 69</p>' +
+      '<p class="text-sm text-muted">พลิกการ์ด 3 มิติทบทวน Port, กฎหมายไซเบอร์, เอกสารสิทธิ์, MS Office, งานสารบรรณ และกฎหมายประชาชน</p>' +
       '</a>' +
       '<a href="#mock-exam" class="module-card no-underline text-inherit">' +
       '<span class="badge-pill badge-accent self-start"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> ' +

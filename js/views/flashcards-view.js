@@ -14,7 +14,7 @@
     { id: 'police-office-it', label: 'IT & Office (ตำรวจฯ)' },
     { id: 'police-saraban', label: 'งานสารบรรณฯ & ลักษณะ 54' },
     { id: 'police-law', label: 'กฎหมายที่ประชาชนควรรู้' },
-    { id: 'general-knowledge', label: 'ความรู้ทั่วไป & ตำแหน่ง 69' }
+    { id: 'police-general', label: 'ความรู้ทั่วไป ตร. & วันสำคัญ' }
   ];
 
   var localState = {
