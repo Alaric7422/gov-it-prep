@@ -13,7 +13,13 @@
   global.GOV_PREP.registerMockExam({
     id: "mock-dol-comsci-01",
     title: "ข้อสอบจำลองเสมือนจริง: นักวิชาการคอมพิวเตอร์ปฏิบัติการ (กรมที่ดิน)",
+    shortTitle: "นักวิชาการคอมพิวเตอร์ (กรมที่ดิน)",
+    subtitle: "วิชาการคอมพิวเตอร์ (Core IT) 25 ข้อ • ความรู้เฉพาะทางกรมที่ดิน 25 ข้อ",
     durationMinutes: 60,
+    domains: [
+      { id: "core-it", label: "หมวดวิชาการคอมพิวเตอร์ (Core IT)", shortLabel: "Core IT", badgeClass: "badge-primary" },
+      { id: "dol-domain", label: "หมวดเฉพาะทางกรมที่ดิน (DOL)", shortLabel: "กรมที่ดิน", badgeClass: "badge-accent" }
+    ],
     questions: [
       // =======================================================================
       // PART 1: CORE IT (25 ข้อ: mock-01 .. mock-25)

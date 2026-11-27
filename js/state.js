@@ -18,7 +18,8 @@
       quizResults: {},
       mockHistory: [],
       flashcardStatus: {},
-      lastRoute: 'dashboard'
+      lastRoute: 'dashboard',
+      activeTrack: 'all'
     };
   }
 
@@ -69,6 +70,7 @@
         base.mockHistory = Array.isArray(parsed.mockHistory) ? parsed.mockHistory : [];
         base.flashcardStatus = parsed.flashcardStatus && typeof parsed.flashcardStatus === 'object' ? parsed.flashcardStatus : {};
         base.lastRoute = typeof parsed.lastRoute === 'string' && parsed.lastRoute ? parsed.lastRoute : 'dashboard';
+        base.activeTrack = typeof parsed.activeTrack === 'string' && parsed.activeTrack ? parsed.activeTrack : 'all';
       }
     } catch (e) {
       // Keep default state on corrupted JSON
@@ -209,6 +211,8 @@
       if (!attempt) return;
       var entry = {
         id: attempt.id || 'attempt-' + Date.now(),
+        examId: attempt.examId || 'mock-dol-comsci-01',
+        examTitle: attempt.examTitle || '',
         date: attempt.date || new Date().toISOString(),
         mode: attempt.mode || 'exam',
         score: Number(attempt.score) || 0,
@@ -231,15 +235,22 @@
       return this.saveMockAttempt(attempt);
     },
 
-    getMockHistory: function () {
-      return stateData.mockHistory.slice();
+    getMockHistory: function (examId) {
+      if (!examId) {
+        return stateData.mockHistory.slice();
+      }
+      return stateData.mockHistory.filter(function (entry) {
+        var entryExamId = (entry && entry.examId) ? entry.examId : 'mock-dol-comsci-01';
+        return entryExamId === examId;
+      });
     },
 
-    getBestMockScore: function () {
-      if (!stateData.mockHistory.length) return null;
-      var best = stateData.mockHistory[0];
-      for (var i = 1; i < stateData.mockHistory.length; i += 1) {
-        var cur = stateData.mockHistory[i];
+    getBestMockScore: function (examId) {
+      var list = this.getMockHistory(examId);
+      if (!list.length) return null;
+      var best = list[0];
+      for (var i = 1; i < list.length; i += 1) {
+        var cur = list[i];
         if ((cur.score || 0) > (best.score || 0)) {
           best = cur;
         }
@@ -281,6 +292,16 @@
 
     getLastRoute: function () {
       return stateData.lastRoute || 'dashboard';
+    },
+
+    setActiveTrack: function (trackId) {
+      if (!trackId || typeof trackId !== 'string') return;
+      stateData.activeTrack = trackId;
+      persistState();
+    },
+
+    getActiveTrack: function () {
+      return stateData.activeTrack || 'all';
     },
 
     resetProgress: function () {

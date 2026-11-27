@@ -1,6 +1,7 @@
 /**
- * Dashboard View: Curriculum overview, hero banner, separated Core & Agency
- * progress trackers, flashcards/mock summary cards, and quick module directory.
+ * Dashboard View: Curriculum overview, track selector (All / DOL / Police Admin),
+ * hero banner, separated Core & Agency progress trackers, flashcards/mock summary cards,
+ * and quick module directory.
  */
 (function (global) {
   'use strict';
@@ -81,7 +82,29 @@
     var agencies = Array.isArray(registry.agencies) ? registry.agencies : [];
     var allLessons = typeof registry.getAllLessonsOrdered === 'function' ? registry.getAllLessonsOrdered() : [];
     var allCards = Array.isArray(registry.flashcards) ? registry.flashcards : [];
-    var mockExam = registry.mockExam;
+    var mockExams = typeof registry.getMockExams === 'function'
+      ? registry.getMockExams()
+      : (registry.mockExam ? [registry.mockExam] : []);
+
+    var activeTrack = stateApi && typeof stateApi.getActiveTrack === 'function' ? stateApi.getActiveTrack() : 'all';
+    if (activeTrack !== 'all' && activeTrack !== 'dol' && activeTrack !== 'police-admin' && activeTrack !== 'general-info') {
+      activeTrack = 'all';
+    }
+
+    var showCore = activeTrack === 'all' || activeTrack === 'dol';
+    var visibleAgencies = agencies.filter(function (ag) {
+      if (activeTrack === 'all') return true;
+      return ag.id === activeTrack;
+    });
+
+    var visibleLessons = [];
+    if (showCore) visibleLessons = visibleLessons.concat(coreLessons);
+    for (var va = 0; va < visibleAgencies.length; va += 1) {
+      var vAgLessons = typeof registry.getAgencyLessons === 'function'
+        ? registry.getAgencyLessons(visibleAgencies[va].id)
+        : visibleAgencies[va].lessons || [];
+      visibleLessons = visibleLessons.concat(vAgLessons);
+    }
 
     var coreDone = 0;
     for (var i = 0; i < coreLessons.length; i += 1) {
@@ -90,29 +113,40 @@
     var coreTotal = coreLessons.length;
     var corePct = coreTotal ? Math.round((coreDone / coreTotal) * 100) : 0;
 
-    // Next uncompleted lesson CTA
+    // Next uncompleted lesson CTA within active track
     var nextLesson = null;
-    for (var n = 0; n < allLessons.length; n += 1) {
-      if (!stateApi || !stateApi.isLessonCompleted(allLessons[n].id)) {
-        nextLesson = allLessons[n];
+    for (var n = 0; n < visibleLessons.length; n += 1) {
+      if (!stateApi || !stateApi.isLessonCompleted(visibleLessons[n].id)) {
+        nextLesson = visibleLessons[n];
         break;
       }
     }
-    if (!nextLesson && allLessons.length) {
-      nextLesson = allLessons[0];
+    if (!nextLesson && visibleLessons.length) {
+      nextLesson = visibleLessons[0];
     }
-    var allCompleted = allLessons.length > 0 && stateApi && coreDone === coreTotal && allLessons.every(function (l) {
+    var trackCompleted = visibleLessons.length > 0 && stateApi && visibleLessons.every(function (l) {
       return stateApi.isLessonCompleted(l.id);
     });
 
     // Flashcards & Mock Exam stats
     var fcCounts = stateApi ? stateApi.getFlashcardCounts() : { known: 0, review: 0 };
-    var fcTotal = allCards.length || 45;
+    var fcTotal = allCards.length;
     var fcPct = fcTotal ? Math.round((fcCounts.known / fcTotal) * 100) : 0;
 
-    var bestMock = stateApi ? stateApi.getBestMockScore() : null;
-    var mockTotal = mockExam && Array.isArray(mockExam.questions) ? mockExam.questions.length : 50;
-    var mockPct = bestMock && mockTotal ? Math.round((bestMock.score / (bestMock.total || mockTotal)) * 100) : 0;
+    var targetExamId = activeTrack === 'police-admin'
+      ? 'mock-police-admin-01'
+      : activeTrack === 'dol'
+      ? 'mock-dol-comsci-01'
+      : null;
+    var activeMockExam = targetExamId && typeof registry.getMockExamById === 'function'
+      ? registry.getMockExamById(targetExamId)
+      : (mockExams[0] || null);
+    var bestMock = stateApi ? stateApi.getBestMockScore(targetExamId) : null;
+    var mockTotal = activeMockExam && Array.isArray(activeMockExam.questions) ? activeMockExam.questions.length : 50;
+    var mockPct = bestMock && (bestMock.total || mockTotal)
+      ? Math.round((bestMock.score / (bestMock.total || mockTotal)) * 100)
+      : 0;
+    var mockHistoryList = stateApi ? stateApi.getMockHistory(targetExamId) : [];
 
     var diagramsGuide = registry.diagramsGuide || {};
     var diagramCatCount = Array.isArray(diagramsGuide.categories) ? diagramsGuide.categories.length : 6;
@@ -122,8 +156,41 @@
     var sqlChapterCount = Array.isArray(sqlGuideData.chapters) ? sqlGuideData.chapters.length : 8;
     var sqlExamCount = Array.isArray(sqlGuideData.writtenExams) ? sqlGuideData.writtenExams.length : 6;
 
-    // Dynamic agency progress cards (DOL and any future agencies)
-    var agencyProgressCardsHtml = agencies
+    // Core IT Progress Card
+    var coreProgressCardHtml = showCore
+      ? '<div class="card flex flex-col gap-3">' +
+        '<div class="flex items-center justify-between gap-2">' +
+        '<span class="badge-pill badge-primary"><i class="fa-solid fa-microchip" aria-hidden="true"></i> วิชาการคอมพิวเตอร์</span>' +
+        '<span class="font-mono text-sm font-semibold">' +
+        coreDone +
+        ' / ' +
+        coreTotal +
+        ' บท</span>' +
+        '</div>' +
+        '<div>' +
+        '<h3 class="text-base font-semibold">หมวดวิชาการคอมพิวเตอร์ (Core IT)</h3>' +
+        '<p class="text-sm text-muted">Hardware/OS, Database/SQL, SAD, Network/PDPA และ Logic</p>' +
+        '</div>' +
+        '<div class="progress-track" role="progressbar" aria-label="ความคืบหน้าหมวดวิชาการคอมพิวเตอร์" aria-valuenow="' +
+        corePct +
+        '" aria-valuemin="0" aria-valuemax="100">' +
+        '<div class="progress-fill" style="width: ' +
+        corePct +
+        '%"></div>' +
+        '</div>' +
+        '<div class="text-xs text-muted flex justify-between">' +
+        '<span>สำเร็จแล้ว ' +
+        corePct +
+        '%</span>' +
+        (coreLessons[0]
+          ? '<a href="#lesson/' + escapeHtml(coreLessons[0].id) + '" class="font-semibold">ไปยังบทที่ 1 →</a>'
+          : '') +
+        '</div>' +
+        '</div>'
+      : '';
+
+    // Dynamic agency progress cards (DOL & Police Admin)
+    var agencyProgressCardsHtml = visibleAgencies
       .map(function (ag) {
         var agLessons = typeof registry.getAgencyLessons === 'function' ? registry.getAgencyLessons(ag.id) : ag.lessons || [];
         var agDone = 0;
@@ -132,11 +199,18 @@
         }
         var agTotal = agLessons.length;
         var agPct = agTotal ? Math.round((agDone / agTotal) * 100) : 0;
+        var agIcon = ag.id === 'police-admin'
+          ? 'fa-solid fa-shield-halved'
+          : ag.id === 'general-info'
+          ? 'fa-solid fa-earth-asia'
+          : 'fa-solid fa-landmark';
 
         return (
           '<div class="card flex flex-col gap-3">' +
           '<div class="flex items-center justify-between gap-2">' +
-          '<span class="badge-pill badge-accent"><i class="fa-solid fa-landmark" aria-hidden="true"></i> ' +
+          '<span class="badge-pill badge-accent"><i class="' +
+          agIcon +
+          '" aria-hidden="true"></i> ' +
           escapeHtml(ag.badge || 'เฉพาะทางหน่วยงาน') +
           '</span>' +
           '<span class="font-mono text-sm font-semibold">' +
@@ -146,7 +220,7 @@
           ' บท</span>' +
           '</div>' +
           '<div>' +
-          '<h3 class="text-base font-semibold">หมวดเฉพาะทาง: ' +
+          '<h3 class="text-base font-semibold">หมวด: ' +
           escapeHtml(ag.shortName || ag.name) +
           '</h3>' +
           '<p class="text-sm text-muted">' +
@@ -176,7 +250,7 @@
       .join('');
 
     // Dynamic agency lesson directory sections
-    var agencySectionsHtml = agencies
+    var agencySectionsHtml = visibleAgencies
       .map(function (ag) {
         var agLessons = typeof registry.getAgencyLessons === 'function' ? registry.getAgencyLessons(ag.id) : ag.lessons || [];
         var cardsHtml = agLessons
@@ -184,6 +258,11 @@
             return renderLessonCard(lesson, stateApi);
           })
           .join('');
+        var agIcon = ag.id === 'police-admin'
+          ? 'fa-solid fa-shield-halved'
+          : ag.id === 'general-info'
+          ? 'fa-solid fa-earth-asia'
+          : 'fa-solid fa-landmark';
 
         return (
           '<section class="space-y-4" aria-labelledby="dir-agency-' +
@@ -194,8 +273,10 @@
           '<h2 id="dir-agency-' +
           escapeHtml(ag.id) +
           '" class="flex items-center gap-2">' +
-          '<i class="fa-solid fa-landmark text-accent-token" aria-hidden="true"></i>' +
-          '<span>หมวดเฉพาะทาง: ' +
+          '<i class="' +
+          agIcon +
+          ' text-accent-token" aria-hidden="true"></i>' +
+          '<span>หมวดหลักสูตร: ' +
           escapeHtml(ag.name) +
           '</span>' +
           '</h2>' +
@@ -221,11 +302,77 @@
       })
       .join('');
 
-    var primaryCtaLabel = allCompleted
+    var coreDirectoryHtml = showCore
+      ? '<section class="space-y-4" aria-labelledby="dir-core-heading">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+        '<div>' +
+        '<h2 id="dir-core-heading" class="flex items-center gap-2">' +
+        '<i class="fa-solid fa-laptop-code text-primary-token" aria-hidden="true"></i>' +
+        '<span>หมวดวิชาการคอมพิวเตอร์ (Core IT)</span>' +
+        '</h2>' +
+        '<p class="text-sm text-muted">ปูพื้นฐาน 5 เสาหลักสำหรับตำแหน่งนักวิชาการคอมพิวเตอร์ปฏิบัติการ</p>' +
+        '</div>' +
+        '<span class="badge-pill badge-primary">' +
+        coreLessons.length +
+        ' บทเรียน</span>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">' +
+        coreCardsHtml +
+        '</div>' +
+        '</section>'
+      : '';
+
+    var visibleDone = 0;
+    for (var vd = 0; vd < visibleLessons.length; vd += 1) {
+      if (stateApi && stateApi.isLessonCompleted(visibleLessons[vd].id)) visibleDone += 1;
+    }
+
+    var primaryCtaLabel = trackCompleted
       ? 'ทบทวนบทเรียนทั้งหมดอีกครั้ง'
-      : coreDone === 0 && (!stateApi || stateApi.getState().completedLessons.length === 0)
-      ? 'เริ่มเรียนบทที่ 1 ทันที'
+      : visibleDone === 0
+      ? 'เริ่มเรียนบทแรกของหมวดนี้'
       : 'เรียนต่อ: ' + (nextLesson ? nextLesson.shortTitle || nextLesson.title : 'บทเรียนถัดไป');
+
+    var trackTabs = [
+      { id: 'all', label: 'ทุกสนามสอบ (' + allLessons.length + ' บท)' },
+      { id: 'dol', label: 'นักวิชาการคอมพิวเตอร์ (กรมที่ดิน)' },
+      { id: 'police-admin', label: 'ตำรวจสายอำนวยการ (ตร.)' },
+      { id: 'general-info', label: 'ความรู้ทั่วไป & ตำแหน่ง 69' }
+    ];
+
+    var trackTabsHtml = trackTabs
+      .map(function (t) {
+        var isActive = activeTrack === t.id;
+        return (
+          '<button type="button" class="tab-btn' +
+          (isActive ? ' is-active' : '') +
+          '" data-track-filter="' +
+          t.id +
+          '" aria-pressed="' +
+          (isActive ? 'true' : 'false') +
+          '">' +
+          escapeHtml(t.label) +
+          '</button>'
+        );
+      })
+      .join('');
+
+    var heroDesc =
+      activeTrack === 'police-admin'
+        ? 'เจาะลึก 3 วิชาหลักสอบข้าราชการตำรวจสายอำนวยการ 6 บทเรียน (เทคโนโลยีสารสนเทศและ MS Office, ระเบียบงานสารบรรณฯ พ.ศ. 2526–2564 และลักษณะที่ 54, กฎหมายที่ประชาชนควรรู้) พร้อมแบบฝึกหัดท้ายบท 48 ข้อ แฟลชการ์ด และข้อสอบจำลอง 50 ข้อ'
+        : activeTrack === 'dol'
+        ? 'ปูพื้นฐานวิทยาการคอมพิวเตอร์ 5 บทหลัก เจาะลึกกฎหมายที่ดิน เอกสารสิทธิ์ และ GIS กรมที่ดิน 3 บท พร้อมคู่มือ Diagram & คำสั่ง SQL สำหรับข้อเขียน ลานซ้อม SQL จริง แฟลชการ์ด และข้อสอบจำลอง 50 ข้อ'
+        : activeTrack === 'general-info'
+        ? 'สรุปความรู้ทั่วไป เหตุการณ์ปัจจุบัน และทำเนียบผู้ดำรงตำแหน่งสำคัญของประเทศไทยและหน่วยงานสอบ (ณ พฤศจิกายน พ.ศ. 2569) ยุทธศาสตร์ชาติ 20 ปี แผนพัฒนาฯ ฉบับที่ 13 จริยธรรมข้าราชการ ธรรมาภิบาล และอาเซียน 11 ประเทศรวมติมอร์-เลสเต'
+        : 'แพลตฟอร์มเตรียมสอบข้าราชการ 2 สนามสอบ รวม ' +
+          allLessons.length +
+          ' บทเรียน: นักวิชาการคอมพิวเตอร์ปฏิบัติการ (กรมที่ดิน), ตำรวจสายอำนวยการ และความรู้ทั่วไป-ทำเนียบตำแหน่ง พ.ศ. 2569 พร้อมแฟลชการ์ด ' +
+          fcTotal +
+          ' ใบ และข้อสอบจำลอง ' +
+          mockExams.length +
+          ' สนามสอบ';
+
+    var showSqlTools = activeTrack === 'all' || activeTrack === 'dol';
 
     containerEl.innerHTML =
       '<div class="space-y-8">' +
@@ -234,12 +381,12 @@
       '<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">' +
       '<div class="lg:col-span-6 space-y-4">' +
       '<div class="flex flex-wrap items-center gap-2">' +
-      '<span class="badge-pill badge-primary"><i class="fa-solid fa-compass-drafting" aria-hidden="true"></i> หลักสูตรเตรียมสอบข้าราชการ IT</span>' +
-      '<span class="badge-pill badge-accent">กรมที่ดิน • นักวิชาการคอมพิวเตอร์</span>' +
+      '<span class="badge-pill badge-primary"><i class="fa-solid fa-compass-drafting" aria-hidden="true"></i> แพลตฟอร์มเตรียมสอบราชการ</span>' +
+      '<span class="badge-pill badge-accent">กรมที่ดิน • ตำรวจสายอำนวยการ</span>' +
       '</div>' +
-      '<h1 id="dash-hero-title">ติวสอบนักวิชาการคอมพิวเตอร์ปฏิบัติการ แบบเข้าใจง่าย ใช้งานได้จริง</h1>' +
+      '<h1 id="dash-hero-title">คลังเนื้อหาและข้อสอบเตรียมความพร้อมข้าราชการอย่างเป็นระบบ</h1>' +
       '<p class="text-muted">' +
-      'ปูพื้นฐานวิทยาการคอมพิวเตอร์ 5 บทหลัก เจาะลึกกฎหมายที่ดิน เอกสารสิทธิ์ และ GIS กรมที่ดิน 3 บท พร้อมคู่มือเจาะลึก Diagram &amp; คำสั่ง SQL สำหรับข้อเขียน ลานซ้อม SQL จริง แฟลชการ์ด 45 ใบ และข้อสอบจำลอง 50 ข้อ' +
+      escapeHtml(heroDesc) +
       '</p>' +
       '<div class="flex flex-wrap gap-3 pt-1">' +
       (nextLesson
@@ -250,24 +397,40 @@
           escapeHtml(primaryCtaLabel) +
           '</a>'
         : '') +
-      '<a href="#diagrams-lab" class="btn btn-secondary">' +
-      '<i class="fa-solid fa-diagram-project" aria-hidden="true"></i> คู่มือ Diagram ข้อเขียน' +
-      '</a>' +
-      '<a href="#sql-guide" class="btn btn-secondary">' +
-      '<i class="fa-solid fa-terminal" aria-hidden="true"></i> คู่มือคำสั่ง SQL' +
-      '</a>' +
+      (showSqlTools
+        ? '<a href="#diagrams-lab" class="btn btn-secondary">' +
+          '<i class="fa-solid fa-diagram-project" aria-hidden="true"></i> คู่มือ Diagram ข้อเขียน' +
+          '</a>' +
+          '<a href="#sql-guide" class="btn btn-secondary">' +
+          '<i class="fa-solid fa-terminal" aria-hidden="true"></i> คู่มือคำสั่ง SQL' +
+          '</a>'
+        : '<a href="#flashcards" class="btn btn-secondary">' +
+          '<i class="fa-solid fa-layer-group" aria-hidden="true"></i> แฟลชการ์ดทบทวน' +
+          '</a>') +
       '<a href="#mock-exam" class="btn btn-accent">' +
-      '<i class="fa-solid fa-stopwatch" aria-hidden="true"></i> ข้อสอบจำลอง 50 ข้อ' +
+      '<i class="fa-solid fa-stopwatch" aria-hidden="true"></i> ข้อสอบจำลอง (' +
+      mockExams.length +
+      ' สนามสอบ)' +
       '</a>' +
       '</div>' +
       '</div>' +
       '<div class="lg:col-span-6">' +
       '<figure class="visual-figure">' +
       '<div class="visual-figure-media">' +
-      '<img src="assets/images/hero-banner.png" width="1200" height="600" style="aspect-ratio: 2 / 1;" alt="ภาพประกอบแพลตฟอร์ม Gov IT Prep เชื่อมโยงระบบฐานข้อมูล แผนที่แปลงที่ดิน และเทคโนโลยีสารสนเทศกรมที่ดิน">' +
+      '<img src="assets/images/hero-banner.png" width="1200" height="600" style="aspect-ratio: 2 / 1;" alt="ภาพประกอบแพลตฟอร์ม Gov IT Prep เตรียมสอบราชการสายคอมพิวเตอร์และสายอำนวยการ">' +
       '</div>' +
       '</figure>' +
       '</div>' +
+      '</div>' +
+      '</section>' +
+      // Track Filter Bar
+      '<section class="card flex flex-wrap items-center justify-between gap-3" aria-label="เลือกสนามสอบที่ต้องการโฟกัส">' +
+      '<div class="flex items-center gap-2 text-sm font-semibold">' +
+      '<i class="fa-solid fa-filter text-primary-token" aria-hidden="true"></i>' +
+      '<span>เลือกสนามสอบที่ต้องการเตรียมตัว:</span>' +
+      '</div>' +
+      '<div class="tab-group" role="group" aria-label="ตัวกรองสนามสอบ">' +
+      trackTabsHtml +
       '</div>' +
       '</section>' +
       // Separated Progress Cards
@@ -276,40 +439,10 @@
       '<i class="fa-solid fa-chart-line text-primary-token" aria-hidden="true"></i>' +
       '<span>สรุปความก้าวหน้าการเตรียมสอบ</span>' +
       '</h2>' +
-      '<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">' +
-      // (a) Core IT Progress
-      '<div class="card flex flex-col gap-3">' +
-      '<div class="flex items-center justify-between gap-2">' +
-      '<span class="badge-pill badge-primary"><i class="fa-solid fa-microchip" aria-hidden="true"></i> วิชาการคอมพิวเตอร์</span>' +
-      '<span class="font-mono text-sm font-semibold">' +
-      coreDone +
-      ' / ' +
-      coreTotal +
-      ' บท</span>' +
-      '</div>' +
-      '<div>' +
-      '<h3 class="text-base font-semibold">หมวดวิชาการคอมพิวเตอร์ (Core IT)</h3>' +
-      '<p class="text-sm text-muted">Hardware/OS, Database/SQL, SAD, Network/PDPA และ Logic</p>' +
-      '</div>' +
-      '<div class="progress-track" role="progressbar" aria-label="ความคืบหน้าหมวดวิชาการคอมพิวเตอร์" aria-valuenow="' +
-      corePct +
-      '" aria-valuemin="0" aria-valuemax="100">' +
-      '<div class="progress-fill" style="width: ' +
-      corePct +
-      '%"></div>' +
-      '</div>' +
-      '<div class="text-xs text-muted flex justify-between">' +
-      '<span>สำเร็จแล้ว ' +
-      corePct +
-      '%</span>' +
-      (coreLessons[0]
-        ? '<a href="#lesson/' + escapeHtml(coreLessons[0].id) + '" class="font-semibold">ไปยังบทที่ 1 →</a>'
-        : '') +
-      '</div>' +
-      '</div>' +
-      // (b) Dynamic Agency Progress Cards
+      '<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">' +
+      coreProgressCardHtml +
       agencyProgressCardsHtml +
-      // (c1) Flashcards Progress
+      // Flashcards Progress
       '<div class="card flex flex-col gap-3">' +
       '<div class="flex items-center justify-between gap-2">' +
       '<span class="badge-pill badge-primary"><i class="fa-solid fa-clone" aria-hidden="true"></i> Flashcards</span>' +
@@ -341,7 +474,7 @@
       '<a href="#flashcards" class="font-semibold">เปิดทบทวน →</a>' +
       '</div>' +
       '</div>' +
-      // (c2) Mock Exam Best Score
+      // Mock Exam Best Score
       '<div class="card flex flex-col gap-3">' +
       '<div class="flex items-center justify-between gap-2">' +
       '<span class="badge-pill ' +
@@ -355,7 +488,7 @@
       '<h3 class="text-base font-semibold">คะแนนสูงสุดข้อสอบจำลอง</h3>' +
       '<p class="text-sm text-muted">' +
       (bestMock
-        ? 'สถิติสูงสุด ' + bestMock.score + ' คะแนน (' + mockPct + '%) จาก ' + stateApi.getMockHistory().length + ' ครั้ง'
+        ? 'สถิติสูงสุด ' + bestMock.score + ' คะแนน (' + mockPct + '%) จาก ' + mockHistoryList.length + ' ครั้ง'
         : 'ยังไม่มีประวัติการทำข้อสอบจำลอง (เกณฑ์ผ่าน 60%)') +
       '</p>' +
       '</div>' +
@@ -370,7 +503,7 @@
       '</div>' +
       '<div class="text-xs text-muted flex justify-between">' +
       '<span>' +
-      (bestMock ? 'คิดเป็น ' + mockPct + '%' : 'พร้อมทดสอบเวลา 60 นาที') +
+      (bestMock ? 'คิดเป็น ' + mockPct + '%' : 'มีให้เลือก ' + mockExams.length + ' สนามสอบ') +
       '</span>' +
       '<a href="#mock-exam" class="font-semibold">เข้าห้องสอบ →</a>' +
       '</div>' +
@@ -378,23 +511,7 @@
       '</div>' +
       '</section>' +
       // Core IT Module Directory
-      '<section class="space-y-4" aria-labelledby="dir-core-heading">' +
-      '<div class="flex flex-wrap items-center justify-between gap-2">' +
-      '<div>' +
-      '<h2 id="dir-core-heading" class="flex items-center gap-2">' +
-      '<i class="fa-solid fa-laptop-code text-primary-token" aria-hidden="true"></i>' +
-      '<span>หมวดวิชาการคอมพิวเตอร์ (Core IT)</span>' +
-      '</h2>' +
-      '<p class="text-sm text-muted">ปูพื้นฐาน 5 เสาหลักที่ออกสอบตำแหน่งนักวิชาการคอมพิวเตอร์ปฏิบัติการทุกสนาม</p>' +
-      '</div>' +
-      '<span class="badge-pill badge-primary">' +
-      coreLessons.length +
-      ' บทเรียน</span>' +
-      '</div>' +
-      '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">' +
-      coreCardsHtml +
-      '</div>' +
-      '</section>' +
+      coreDirectoryHtml +
       // Agency Module Directories (Dynamic)
       agencySectionsHtml +
       // Practice Tools Directory
@@ -404,51 +521,66 @@
       '<span>เครื่องมือฝึกปฏิบัติและคู่มือใช้งาน</span>' +
       '</h2>' +
       '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">' +
-      '<a href="#diagrams-lab" class="module-card no-underline text-inherit">' +
-      '<span class="badge-pill badge-accent self-start"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> ' +
-      diagramCatCount +
-      ' หมวด • ' +
-      diagramExamCount +
-      ' โจทย์ข้อเขียน</span>' +
-      '<h3 class="text-base font-semibold">คู่มือ Diagram &amp; ออกแบบระบบ</h3>' +
-      '<p class="text-sm text-muted">เจาะลึก Flowchart, DFD, ERD &amp; 3NF, Use Case, Sequence/Class และสถาปัตยกรรมระบบ พร้อมวิธีเขียนสอบ</p>' +
-      '</a>' +
-      '<a href="#sql-guide" class="module-card no-underline text-inherit">' +
-      '<span class="badge-pill badge-accent self-start"><i class="fa-solid fa-terminal" aria-hidden="true"></i> ' +
-      sqlChapterCount +
-      ' บท • ' +
-      sqlExamCount +
-      ' โจทย์ข้อเขียน</span>' +
-      '<h3 class="text-base font-semibold">คู่มือคำสั่ง SQL ครบชุด</h3>' +
-      '<p class="text-sm text-muted">สรุปไวยากรณ์ตั้งแต่ Data Types, DDL/DML, SELECT, WHERE, GROUP BY, JOIN ถึง Subquery พร้อมรันจริง</p>' +
-      '</a>' +
+      (showSqlTools
+        ? '<a href="#diagrams-lab" class="module-card no-underline text-inherit">' +
+          '<span class="badge-pill badge-accent self-start"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> ' +
+          diagramCatCount +
+          ' หมวด • ' +
+          diagramExamCount +
+          ' โจทย์ข้อเขียน</span>' +
+          '<h3 class="text-base font-semibold">คู่มือ Diagram &amp; ออกแบบระบบ</h3>' +
+          '<p class="text-sm text-muted">เจาะลึก Flowchart, DFD, ERD &amp; 3NF, Use Case, Sequence/Class และสถาปัตยกรรมระบบ พร้อมวิธีเขียนสอบ</p>' +
+          '</a>' +
+          '<a href="#sql-guide" class="module-card no-underline text-inherit">' +
+          '<span class="badge-pill badge-accent self-start"><i class="fa-solid fa-terminal" aria-hidden="true"></i> ' +
+          sqlChapterCount +
+          ' บท • ' +
+          sqlExamCount +
+          ' โจทย์ข้อเขียน</span>' +
+          '<h3 class="text-base font-semibold">คู่มือคำสั่ง SQL ครบชุด</h3>' +
+          '<p class="text-sm text-muted">สรุปไวยากรณ์ตั้งแต่ Data Types, DDL/DML, SELECT, WHERE, GROUP BY, JOIN ถึง Subquery พร้อมรันจริง</p>' +
+          '</a>' +
+          '<a href="#sql-sandbox" class="module-card no-underline text-inherit">' +
+          '<span class="badge-pill badge-primary self-start"><i class="fa-solid fa-database" aria-hidden="true"></i> 10 โจทย์</span>' +
+          '<h3 class="text-base font-semibold">ลานซ้อม SQL กรมที่ดิน</h3>' +
+          '<p class="text-sm text-muted">เขียนคำสั่ง SQL จริงบนฐานข้อมูลจำลอง 4 ตาราง พร้อมตรวจคำตอบทันที</p>' +
+          '</a>'
+        : '') +
       '<a href="#flashcards" class="module-card no-underline text-inherit">' +
       '<span class="badge-pill badge-primary self-start"><i class="fa-solid fa-clone" aria-hidden="true"></i> ' +
       fcTotal +
       ' ใบ</span>' +
-      '<h3 class="text-base font-semibold">แฟลชการ์ด 45 ใบ</h3>' +
-      '<p class="text-sm text-muted">พลิกการ์ด 3 มิติท่อง Port, คำย่อ IT/พ.ร.บ.คอมฯ, เอกสารสิทธิ์ และ GIS</p>' +
-      '</a>' +
-      '<a href="#sql-sandbox" class="module-card no-underline text-inherit">' +
-      '<span class="badge-pill badge-primary self-start"><i class="fa-solid fa-database" aria-hidden="true"></i> 10 โจทย์</span>' +
-      '<h3 class="text-base font-semibold">ลานซ้อม SQL กรมที่ดิน</h3>' +
-      '<p class="text-sm text-muted">เขียนคำสั่ง SQL จริงบนฐานข้อมูลจำลอง 4 ตาราง พร้อมตรวจคำตอบทันที</p>' +
+      '<h3 class="text-base font-semibold">แฟลชการ์ด ' +
+      fcTotal +
+      ' ใบ</h3>' +
+      '<p class="text-sm text-muted">พลิกการ์ด 3 มิติทบทวน Port, กฎหมายไซเบอร์, เอกสารสิทธิ์, MS Office, งานสารบรรณ, กฎหมาย และทำเนียบตำแหน่ง 69</p>' +
       '</a>' +
       '<a href="#mock-exam" class="module-card no-underline text-inherit">' +
       '<span class="badge-pill badge-accent self-start"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> ' +
-      mockTotal +
-      ' ข้อ • 60 นาที</span>' +
-      '<h3 class="text-base font-semibold">ข้อสอบจำลอง 50 ข้อ</h3>' +
-      '<p class="text-sm text-muted">จำลองสอบจับเวลาหรือโหมดฝึกทำ พร้อมวิเคราะห์จุดอ่อนแยกตามหัวข้อ</p>' +
+      mockExams.length +
+      ' ชุด • ชุดละ 50 ข้อ</span>' +
+      '<h3 class="text-base font-semibold">ข้อสอบจำลองจับเวลา</h3>' +
+      '<p class="text-sm text-muted">เลือกทำได้ทั้งชุดกรมที่ดินและชุดตำรวจสายอำนวยการ พร้อมวิเคราะห์จุดอ่อนรายหัวข้อ</p>' +
       '</a>' +
       '<a href="#guide" class="module-card no-underline text-inherit">' +
       '<span class="badge-pill self-start"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> Guide</span>' +
-      '<h3 class="text-base font-semibold">คู่มือ GitHub Pages &amp; ขยายกรม</h3>' +
-      '<p class="text-sm text-muted">วิธีอัปโหลดเว็บขึ้น GitHub Pages ฟรี และการเพิ่มโมดูลกรมอื่นในอนาคต</p>' +
+      '<h3 class="text-base font-semibold">คู่มือ GitHub Pages &amp; ขยายระบบ</h3>' +
+      '<p class="text-sm text-muted">วิธีเผยแพร่ขึ้น GitHub Pages ฟรี และการเพิ่มโมดูลหน่วยงานราชการอื่นในอนาคต</p>' +
       '</a>' +
       '</div>' +
       '</section>' +
       '</div>';
+
+    var trackBtns = containerEl.querySelectorAll('[data-track-filter]');
+    for (var tb = 0; tb < trackBtns.length; tb += 1) {
+      trackBtns[tb].addEventListener('click', function () {
+        var nextTrack = this.getAttribute('data-track-filter') || 'all';
+        if (stateApi && typeof stateApi.setActiveTrack === 'function') {
+          stateApi.setActiveTrack(nextTrack);
+        }
+        render(containerEl);
+      });
+    }
   }
 
   global.GOV_PREP = global.GOV_PREP || {};

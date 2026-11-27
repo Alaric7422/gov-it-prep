@@ -10,7 +10,11 @@
     { id: 'ports', label: 'Port & Protocol' },
     { id: 'acronyms', label: 'คำย่อ IT & กฎหมาย' },
     { id: 'land-deeds', label: 'เอกสารสิทธิ์ & กฎหมายที่ดิน' },
-    { id: 'dol-gis', label: 'ระบบดิจิทัล & GIS' }
+    { id: 'dol-gis', label: 'ระบบดิจิทัล & GIS' },
+    { id: 'police-office-it', label: 'IT & Office (ตำรวจฯ)' },
+    { id: 'police-saraban', label: 'งานสารบรรณฯ & ลักษณะ 54' },
+    { id: 'police-law', label: 'กฎหมายที่ประชาชนควรรู้' },
+    { id: 'general-knowledge', label: 'ความรู้ทั่วไป & ตำแหน่ง 69' }
   ];
 
   var localState = {
@@ -284,7 +288,7 @@
       totalAll +
       ' ใบ</span>' +
       '<h1>แฟลชการ์ดทบทวนความจำ (Flashcards)</h1>' +
-      '<p class="text-muted">ฝึกพลิกการ์ดจำพอร์ตเครือข่าย คำย่อกฎหมายไซเบอร์ ประเภทเอกสารสิทธิ์ และระบบสารสนเทศกรมที่ดิน</p>' +
+      '<p class="text-muted">ฝึกพลิกการ์ดทบทวนพอร์ตเครือข่าย คำย่อกฎหมายไซเบอร์ เอกสารสิทธิ์ที่ดิน MS Office ระเบียบงานสารบรรณ และกฎหมายที่ประชาชนควรรู้</p>' +
       '</div>' +
       '<div class="lg:col-span-5 card space-y-3">' +
       '<div class="grid grid-cols-3 gap-2 text-center">' +

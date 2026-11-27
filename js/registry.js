@@ -38,6 +38,7 @@
     lessons: Array.isArray(existing.lessons) ? existing.lessons : [],
     flashcards: Array.isArray(existing.flashcards) ? existing.flashcards : [],
     mockExam: existing.mockExam || null,
+    mockExams: Array.isArray(existing.mockExams) ? existing.mockExams : [],
     components: existing.components || {},
     views: existing.views || {},
     state: existing.state || null,
@@ -64,7 +65,7 @@
 
     /**
      * Register a modular government agency pack and all its bundled lessons.
-     * Adding a new agency requires only one data file calling this method.
+     * Supports merging additional lessons into an existing agency by id.
      * @param {Object} agency
      */
     registerAgency: function (agency) {
@@ -72,20 +73,42 @@
         console.warn('[GOV_PREP] registerAgency called with invalid agency object');
         return;
       }
-      var normalizedAgency = Object.assign({}, agency, {
-        lessons: Array.isArray(agency.lessons) ? agency.lessons.slice() : []
-      });
 
-      for (var i = 0; i < normalizedAgency.lessons.length; i += 1) {
-        var lesson = normalizedAgency.lessons[i];
+      var existingAgency = this.getAgencyById(agency.id);
+      var incomingLessons = Array.isArray(agency.lessons) ? agency.lessons.slice() : [];
+      var mergedLessons = existingAgency && Array.isArray(existingAgency.lessons)
+        ? existingAgency.lessons.slice()
+        : [];
+
+      for (var i = 0; i < incomingLessons.length; i += 1) {
+        var lesson = incomingLessons[i];
         if (!lesson || !lesson.id) continue;
         lesson.category = 'agency';
-        lesson.agencyId = lesson.agencyId || normalizedAgency.id;
+        lesson.agencyId = lesson.agencyId || agency.id;
         this.registerLesson(lesson);
+        upsertById(mergedLessons, lesson);
       }
 
-      normalizedAgency.lessons = sortByOrder(normalizedAgency.lessons);
+      var normalizedAgency = Object.assign({}, existingAgency || {}, agency, {
+        lessons: sortByOrder(mergedLessons)
+      });
+
       upsertById(this.agencies, normalizedAgency);
+    },
+
+    /**
+     * Look up an agency by its id.
+     * @param {string} id
+     * @returns {Object|null}
+     */
+    getAgencyById: function (id) {
+      if (!id) return null;
+      for (var i = 0; i < this.agencies.length; i += 1) {
+        if (this.agencies[i] && this.agencies[i].id === id) {
+          return this.agencies[i];
+        }
+      }
+      return null;
     },
 
     /**
@@ -106,15 +129,43 @@
     },
 
     /**
-     * Register the mock exam dataset.
+     * Register a mock exam dataset (supports multiple mock exams).
      * @param {Object} exam
      */
     registerMockExam: function (exam) {
-      if (!exam || !Array.isArray(exam.questions)) {
+      if (!exam || !exam.id || !Array.isArray(exam.questions)) {
         console.warn('[GOV_PREP] registerMockExam called with invalid exam object');
         return;
       }
-      this.mockExam = exam;
+      upsertById(this.mockExams, exam);
+      this.mockExam = this.mockExams[0] || exam;
+    },
+
+    /**
+     * Return all registered mock exams.
+     * @returns {Array<Object>}
+     */
+    getMockExams: function () {
+      if (this.mockExams.length) {
+        return this.mockExams.slice();
+      }
+      return this.mockExam ? [this.mockExam] : [];
+    },
+
+    /**
+     * Look up a registered mock exam by id.
+     * @param {string} id
+     * @returns {Object|null}
+     */
+    getMockExamById: function (id) {
+      var list = this.getMockExams();
+      if (!id) return list[0] || null;
+      for (var i = 0; i < list.length; i += 1) {
+        if (list[i] && list[i].id === id) {
+          return list[i];
+        }
+      }
+      return null;
     },
 
     /**

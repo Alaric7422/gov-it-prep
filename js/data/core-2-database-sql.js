@@ -40,7 +40,7 @@
         title: '1. หัวใจของ RDBMS, ชนิดของ Keys และคุณสมบัติ ACID',
         analogyBox: {
           title: 'เปรียบเทียบให้เห็นภาพ: ตู้ทะเบียนราษฎร์ที่เชื่อมกันด้วยเลขรหัส + ภารกิจโอนเงิน/โอนที่ดิน',
-          body: 'หากสำนักงานจดทะเบียนพิมพ์ <em>ชื่อ-ที่อยู่-เบอร์โทรเจ้าของที่ดิน</em> ซ้ำลงไปในแฟ้มโฉนดทุกแปลงเวลาโอน พอเจ้าของย้ายบ้านครั้งเดียว เจ้าหน้าที่ต้องตามแก้แฟ้มเป็นร้อยเล่มและมีโอกาสตกหล่นเพี้ยนสูงมาก!<br>แนวคิดของ <strong>RDBMS (Relational Database Management System)</strong> คือแยกเก็บข้อมูล <strong>"คน"</strong> ไว้ที่แฟ้ม <code>users</code> เพียงที่เดียว (มีเลขรหัสประจำตัวไม่ซ้ำ = <strong>Primary Key</strong>) แล้วแฟ้ม <code>land_plots</code> แค่อ้างอิงเลขรหัสนั้นมาใช้ (<strong>Foreign Key</strong>) แก้ที่อยู่จุดเดียว ข้อมูลอัปเดตถูกต้องตรงกันทั้งระบบครับ'
+          body: 'หากสำนักงานจดทะเบียนพิมพ์ <em>ชื่อ-ที่อยู่-เบอร์โทรเจ้าของที่ดิน</em> ซ้ำลงไปในแฟ้มโฉนดทุกแปลงเวลาโอน พอเจ้าของย้ายบ้านครั้งเดียว เจ้าหน้าที่ต้องตามแก้แฟ้มเป็นร้อยเล่มและมีโอกาสตกหล่นเพี้ยนสูงมาก!<br>แนวคิดของ <strong>RDBMS (Relational Database Management System)</strong> คือแยกเก็บข้อมูล <strong>"คน"</strong> ไว้ที่แฟ้ม <code>users</code> เพียงที่เดียว (มีเลขรหัสประจำตัวไม่ซ้ำ = <strong>Primary Key</strong>) แล้วแฟ้ม <code>land_plots</code> แค่อ้างอิงเลขรหัสนั้นมาใช้ (<strong>Foreign Key</strong>) แก้ที่อยู่จุดเดียว ข้อมูลอัปเดตถูกต้องตรงกันทั้งระบบ'
         },
         bodyHtml: `
 <h3>1.1 Database และ DBMS / RDBMS คืออะไร? ทำไมไม่ใช้แค่ Excel เก็บข้อมูล?</h3>
@@ -49,7 +49,7 @@
   <li><strong>DBMS (Database Management System):</strong> คือ "ซอฟต์แวร์บรรณารักษ์" ที่ทำหน้าที่บริหารจัดการฐานข้อมูล ตรวจสิทธิ์ ควบคุมการแก้ไขพร้อมกัน และสำรองกู้คืนข้อมูล</li>
   <li><strong>RDBMS (Relational DBMS):</strong> คือ DBMS ชนิดที่จัดเก็บข้อมูลในรูปแบบ<strong>ตารางสองมิติ (Tables)</strong> ที่เชื่อมโยงกันได้ด้วยคีย์ (เช่น <em>PostgreSQL, MySQL, Oracle, SQL Server, SQLite</em>) ซึ่งเป็นมาตรฐานหลักของระบบงานภาครัฐ</li>
 </ul>
-<p>คำถามยอดฮิตของมือใหม่คือ <strong>"ในเมื่อ Excel ก็เป็นตารางเหมือนกัน ทำไมหน่วยงานไม่ใช้ Excel เก็บข้อมูลทั้งหมด?"</strong> คำตอบมี 4 ข้อสำคัญครับ:</p>
+<p>คำถามยอดฮิตของมือใหม่คือ <strong>"ในเมื่อ Excel ก็เป็นตารางเหมือนกัน ทำไมหน่วยงานไม่ใช้ Excel เก็บข้อมูลทั้งหมด?"</strong> มีเหตุผลหลัก 4 ประการดังนี้:</p>
 <ol>
   <li><strong>การทำงานพร้อมกันหลายคน (Multi-user &amp; Locking):</strong> ถ้าเจ้าหน้าที่ 462 สาขาเปิดแก้ไฟล์ Excel เดียวกันพร้อมกัน ไฟล์จะชนกันหรือพัง แต่ RDBMS มีระบบล็อกระดับแถว (Row-level Locking) ให้คนหลายพันคนอ่าน-เขียนพร้อมกันได้</li>
   <li><strong>การบังคับความถูกต้องอัตโนมัติ (Data Integrity):</strong> ใน Excel ใครจะพิมพ์ตัวอักษรใส่ช่องราคา หรือพิมพ์รหัสสำนักงานที่ไม่มีอยู่จริงก็ได้ แต่ RDBMS มีกฎ <em>Constraints</em> (<code>PRIMARY KEY</code>, <code>FOREIGN KEY</code>, <code>NOT NULL</code>, <code>CHECK</code>) คอยดักจับทันทีก่อนบันทึก</li>
@@ -69,11 +69,11 @@
 <div class="callout callout-warn">
   <strong><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ระวังโดนหลอก! <code>NULL</code> คืออะไร?</strong>
   <p style="margin-top:0.4rem; margin-bottom:0;"><strong><code>NULL</code> ไม่ใช่เลข <code>0</code> และไม่ใช่ข้อความว่าง <code>""</code></strong> แต่หมายถึง <strong>"ยังไม่ทราบค่า / ยังไม่ได้กรอกข้อมูล (Unknown / Missing)"</strong> เช่น ราคาประเมิน <code>0</code> บาท แปลว่าประเมินแล้วได้ 0 บาท แต่ราคาประเมิน <code>NULL</code> แปลว่า <em>ยังไม่มีผลการประเมิน</em>!<br>
-  และใน SQL เรา<strong>ห้ามเขียน <code>WHERE price = NULL</code></strong> (จะได้ผลลัพธ์ว่างเปล่าเสมอ เพราะค่าที่ "ไม่รู้" เทียบเท่ากับ "ไม่รู้" ไม่ได้) ต้องเขียนว่า <strong><code>WHERE price IS NULL</code></strong> หรือ <strong><code>IS NOT NULL</code></strong> เท่านั้นครับ!</p>
+  และใน SQL เรา<strong>ห้ามเขียน <code>WHERE price = NULL</code></strong> (จะได้ผลลัพธ์ว่างเปล่าเสมอ เพราะค่าที่ "ไม่รู้" เทียบเท่ากับ "ไม่รู้" ไม่ได้) ต้องเขียนว่า <strong><code>WHERE price IS NULL</code></strong> หรือ <strong><code>IS NOT NULL</code></strong> เท่านั้น</p>
 </div>
 
 <h3>1.3 เจาะลึก Keys ทุกชนิดทีละขั้นจากข้อมูลตัวอย่างจริง</h3>
-<p>ลองดูตารางตัวอย่างเล็กๆ <code>PLOTS_SAMPLE</code> (4 แถว) ด้านล่างนี้ เพื่อทำความเข้าใจตั้งแต่ Super Key ไล่มาจนถึง Foreign Key แบบเห็นภาพชัดที่สุดครับ:</p>
+<p>ลองดูตารางตัวอย่างเล็กๆ <code>PLOTS_SAMPLE</code> (4 แถว) ด้านล่างนี้ เพื่อทำความเข้าใจตั้งแต่ Super Key ไล่มาจนถึง Foreign Key อย่างชัดเจน:</p>
 <div class="table-wrap">
   <table>
     <caption>ตารางตัวอย่าง PLOTS_SAMPLE สำหรับไล่ดูชนิดของคีย์</caption>
@@ -113,7 +113,7 @@
     </tbody>
   </table>
 </div>
-<p>สังเกตดูนะครับ: <code>deed_no</code> ตัวเดียวซ้ำได้ข้ามจังหวัด (<code>น.ส.4จ-500</code> มีทั้งที่ <code>OF-01</code> และ <code>OF-02</code>) และ <code>zone_type</code> ก็ซ้ำได้ (<code>ที่อยู่อาศัย</code> มี 2 แถว) ทีนี้มาไล่จับคู่คีย์ทีละขั้น:</p>
+<p>ข้อสังเกต: <code>deed_no</code> ตัวเดียวซ้ำได้ข้ามจังหวัด (<code>น.ส.4จ-500</code> มีทั้งที่ <code>OF-01</code> และ <code>OF-02</code>) และ <code>zone_type</code> ก็ซ้ำได้ (<code>ที่อยู่อาศัย</code> มี 2 แถว) ทีนี้มาไล่จับคู่คีย์ทีละขั้น:</p>
 <ol>
   <li><strong>Super Key (คีย์ใหญ่ที่แยกแถวไม่ซ้ำ):</strong> คอลัมน์หรือกลุ่มคอลัมน์ใดๆ ที่รวมกันแล้วระบุแถวได้ไม่ซ้ำแน่นอน <em>แม้จะมีคอลัมน์ส่วนเกินติดมาด้วยก็ตาม</em> เช่น <code>{plot_id}</code>, <code>{plot_id, zone_type}</code>, <code>{deed_no, office_id}</code>, หรือแม้แต่เอาทุกคอลัมน์มารวมกันก็เป็น Super Key</li>
   <li><strong>Candidate Key (ตัวเต็งคีย์หลัก):</strong> คัดเฉพาะ Super Key ที่<strong>กะทัดรัดที่สุด (Minimal) ไม่มีคอลัมน์ส่วนเกิน</strong> จากตารางตัวอย่างจะได้ Candidate Key 2 ชุด คือ:
@@ -146,7 +146,7 @@
   <li><strong>A — Atomicity (ความเป็นหนึ่งเดียว / All or Nothing):</strong> ต้องทำสำเร็จครบทุกคำสั่ง (<code>COMMIT</code>) หรือถ้าเกิดไฟดับ/พังระหว่างทางหลังเปลี่ยนชื่อเจ้าของไปแล้วแต่ยังไม่ออกใบเสร็จ ระบบต้องย้อนกลับ (<code>ROLLBACK</code>) คืนชื่อเจ้าของเดิมทั้งหมด จะไม่ยอมให้สำเร็จครึ่งๆ กลางๆ</li>
   <li><strong>C — Consistency (ความถูกต้องสอดคล้องตามกฎ):</strong> ก่อนและหลัง Transaction ข้อมูลต้องถูกต้องตามกฎ <em>Constraints</em> ทุกข้อเสมอ เช่น ค่าธรรมเนียมห้ามติดลบ, รหัส <code>owner_id</code> ต้องมีอยู่จริงในตาราง <code>users</code> หากผิดกฎระบบจะปฏิเสธทั้ง Transaction</li>
   <li><strong>I — Isolation (ความเป็นอิสระต่อกัน):</strong> แม้มีเจ้าหน้าที่ 500 คนใช้งานพร้อมกัน Transaction ของคนหนึ่งต้องไม่ไปแอบอ่านค่าที่ยังไม่ <code>COMMIT</code> ของอีกคน (ป้องกันปัญหา Dirty Read หรือแก้ไขทับกันจนยอดเพี้ยน)</li>
-  <li><strong>D — Durability (ความคงทนถาวร):</strong> ทันทีที่ระบบตอบว่า <code>COMMIT</code> สำเร็จแล้ว ข้อมูลจะถูกเขียนลง Log/Storage อย่างถาวร ต่อให้เซิร์ฟเวอร์ปลั๊กหลุดดับวูบในวินาทีถัดไป ข้อมูลที่โอนสำเร็จแล้วก็ไม่มีวันหายครับ</li>
+  <li><strong>D — Durability (ความคงทนถาวร):</strong> ทันทีที่ระบบตอบว่า <code>COMMIT</code> สำเร็จแล้ว ข้อมูลจะถูกเขียนลง Log/Storage อย่างถาวร ต่อให้เซิร์ฟเวอร์ปลั๊กหลุดดับวูบในวินาทีถัดไป ข้อมูลที่โอนสำเร็จแล้วก็จะไม่สูญหาย</li>
 </ul>`
       },
       {
@@ -154,7 +154,7 @@
         title: '2. การออกแบบ ER Diagram และความสัมพันธ์ 1:1, 1:N, M:N',
         analogyBox: {
           title: 'เปรียบเทียบให้เห็นภาพ: พิมพ์เขียวสถาปนิกก่อนก่อสร้างบ้าน',
-          body: 'ก่อนช่างจะก่ออิฐฉาบปูน (พิมพ์คำสั่ง <code>CREATE TABLE</code>) สถาปนิกต้องวาด<strong>พิมพ์เขียว (ER Diagram)</strong> ให้ดูทั้งภาพก่อนว่ามีห้องอะไรบ้าง (<strong>Entity</strong>) แต่ละห้องมีรายละเอียดอะไร (<strong>Attribute</strong>) และประตูเชื่อมห้องไหนต่อกับห้องไหนแบบ 1 ต่อ 1, 1 ต่อหลาย หรือหลายต่อหลาย (<strong>Relationship &amp; Cardinality</strong>) เพื่อไม่ให้สร้างฐานข้อมูลผิดทางจนต้องรื้อทำใหม่ครับ'
+          body: 'ก่อนช่างจะก่ออิฐฉาบปูน (พิมพ์คำสั่ง <code>CREATE TABLE</code>) สถาปนิกต้องวาด<strong>พิมพ์เขียว (ER Diagram)</strong> ให้ดูทั้งภาพก่อนว่ามีห้องอะไรบ้าง (<strong>Entity</strong>) แต่ละห้องมีรายละเอียดอะไร (<strong>Attribute</strong>) และประตูเชื่อมห้องไหนต่อกับห้องไหนแบบ 1 ต่อ 1, 1 ต่อหลาย หรือหลายต่อหลาย (<strong>Relationship &amp; Cardinality</strong>) เพื่อไม่ให้สร้างฐานข้อมูลผิดทางจนต้องแก้ไขโครงสร้างใหม่'
         },
         bodyHtml: `
 <h3>2.1 ER Diagram คืออะไร? และองค์ประกอบ 3 อย่าง</h3>
@@ -173,7 +173,7 @@
   <li>ขีด + ตีนกา <code>|{</code> = <strong>1 หรือมากกว่า</strong> (อย่างน้อย 1 ตัว)</li>
   <li>วงกลม + ตีนกา <code>o{</code> = <strong>0 หรือหลายตัว</strong> (ไม่มีเลยก็ได้ หรือมีหลายตัวก็ได้)</li>
 </ul>
-<p>ดังนั้นเมื่อเห็นเส้น <code>LAND_OFFICE ||--o{ LAND_PLOT</code> ให้อ่านจากซ้ายไปขวาว่า <em>"สำนักงานที่ดิน <strong>1 แห่ง</strong> ดูแลแปลงที่ดินได้ <strong>0 หรือหลายแปลง</strong>"</em> และอ่านย้อนจากขวาไปซ้ายว่า <em>"แปลงที่ดิน 1 แปลง สังกัดสำนักงานที่ดิน <strong>1 แห่งพอดี</strong>"</em> ครับ</p>
+<p>ดังนั้นเมื่อเห็นเส้น <code>LAND_OFFICE ||--o{ LAND_PLOT</code> ให้อ่านจากซ้ายไปขวาว่า <em>"สำนักงานที่ดิน <strong>1 แห่ง</strong> ดูแลแปลงที่ดินได้ <strong>0 หรือหลายแปลง</strong>"</em> และอ่านย้อนจากขวาไปซ้ายว่า <em>"แปลงที่ดิน 1 แปลง สังกัดสำนักงานที่ดิน <strong>1 แห่งพอดี</strong>"</em></p>
 
 <p>กฎการแปลงความสัมพันธ์ทั้ง 3 แบบเป็นตารางจริงใน RDBMS จำง่ายๆ ดังนี้:</p>
 <ul>
@@ -183,7 +183,7 @@
 </ul>
 
 <h3>2.3 ตัวอย่างแบบเห็นภาพชัดๆ: การแตกความสัมพันธ์ M:N เป็น Junction Table</h3>
-<p>สมมติโฉนด <code>plot_id = 1</code> มีผู้ถือกรรมสิทธิ์ร่วม 2 คนคือ <strong>นายสมชาย (user_id = 1)</strong> และ <strong>นางสาวพิมพ์ชนก (user_id = 2)</strong> คนละ 50% และนายสมชายยังถือโฉนด <code>plot_id = 2</code> อยู่ด้วย วิธีออกแบบที่ถูกต้องคือสร้างตารางเชื่อมกลางชื่อ <code>PLOT_OWNERS</code> ดังนี้ครับ:</p>
+<p>สมมติโฉนด <code>plot_id = 1</code> มีผู้ถือกรรมสิทธิ์ร่วม 2 คนคือ <strong>นายสมชาย (user_id = 1)</strong> และ <strong>นางสาวพิมพ์ชนก (user_id = 2)</strong> คนละ 50% และนายสมชายยังถือโฉนด <code>plot_id = 2</code> อยู่ด้วย วิธีออกแบบที่ถูกต้องคือสร้างตารางเชื่อมกลางชื่อ <code>PLOT_OWNERS</code> ดังนี้:</p>
 <div class="table-wrap">
   <table>
     <caption>ตัวอย่างตารางเชื่อมกลาง PLOT_OWNERS ที่แตกจากความสัมพันธ์ M:N ระหว่าง LAND_PLOTS กับ USERS</caption>
@@ -213,11 +213,11 @@
     </tbody>
   </table>
 </div>
-<p>เห็นไหมครับว่า ตาราง <code>PLOT_OWNERS</code> ใช้ <code>(plot_id, user_id)</code> เป็น <strong>Composite Primary Key</strong> และแต่ละคอลัมน์ยังทำหน้าที่เป็น <strong>Foreign Key</strong> ชี้กลับไปหาตารางหลักทั้งสองข้าง กลายเป็นความสัมพันธ์ <code>LAND_PLOTS (1) ──&lt; PLOT_OWNERS (N)</code> และ <code>USERS (1) ──&lt; PLOT_OWNERS (N)</code> ที่สะอาดและสืบค้นด้วย SQL ได้อย่างแม่นยำครับ!</p>
+<p>จะเห็นได้ว่าตาราง <code>PLOT_OWNERS</code> ใช้ <code>(plot_id, user_id)</code> เป็น <strong>Composite Primary Key</strong> และแต่ละคอลัมน์ยังทำหน้าที่เป็น <strong>Foreign Key</strong> ชี้กลับไปหาตารางหลักทั้งสองข้าง กลายเป็นความสัมพันธ์ <code>LAND_PLOTS (1) ──&lt; PLOT_OWNERS (N)</code> และ <code>USERS (1) ──&lt; PLOT_OWNERS (N)</code> ที่สะอาดและสืบค้นด้วย SQL ได้อย่างแม่นยำ</p>
 
 <div class="callout callout-info">
   <strong><i class="fa-solid fa-circle-info" aria-hidden="true"></i> โครงสร้างตารางจริงในลานซ้อม SQL ของแพลตฟอร์มนี้:</strong>
-  ด้านล่างคือแผนภาพ ER ของฐานข้อมูลจำลองกรมที่ดิน 4 ตาราง (<code>land_offices</code>, <code>users</code>, <code>land_plots</code>, <code>transactions</code>) ซึ่งใช้ความสัมพันธ์แบบ 1:N ทั้งหมด และคุณจะได้ลงมือรันคำสั่ง SQL จริงในหัวข้อถัดไปครับ!
+  ด้านล่างคือแผนภาพ ER ของฐานข้อมูลจำลองกรมที่ดิน 4 ตาราง (<code>land_offices</code>, <code>users</code>, <code>land_plots</code>, <code>transactions</code>) ซึ่งใช้ความสัมพันธ์แบบ 1:N ทั้งหมด และคุณจะได้ลงมือรันคำสั่ง SQL จริงในหัวข้อถัดไป
 </div>`,
         mermaid: {
           title: 'ER Diagram ระบบฐานข้อมูลทะเบียนที่ดิน (4 ตารางหลัก)',
@@ -263,7 +263,7 @@
         title: '3. Normalization (1NF → 2NF → 3NF) พร้อมตาราง Before / After',
         analogyBox: {
           title: 'เปรียบเทียบให้เห็นภาพ: แยกแฟ้มข้อมูลไม่ให้ซ้ำซ้อนและพังเวลาเพิ่ม/แก้/ลบ',
-          body: '<strong>Normalization</strong> เหมือนการจัดระเบียบตู้เอกสารที่เคยเขียนทุกอย่างปนในแผ่นเดียว ให้แยกเป็นแฟ้มเฉพาะทางที่มีรหัสอ้างอิงเชื่อมกัน เพื่อป้องกันอาการข้อมูลเพี้ยน 3 อย่างที่เรียกว่า <strong>Anomalies</strong> ครับ!'
+          body: '<strong>Normalization</strong> เหมือนการจัดระเบียบตู้เอกสารที่เคยเขียนทุกอย่างปนในแผ่นเดียว ให้แยกเป็นแฟ้มเฉพาะทางที่มีรหัสอ้างอิงเชื่อมกัน เพื่อป้องกันอาการข้อมูลเพี้ยน 3 อย่างที่เรียกว่า <strong>Anomalies</strong>'
         },
         bodyHtml: `
 <h3>3.1 Normalization คืออะไร? และปัญหา 3 Anomalies ถ้าไม่ทำ Normalization</h3>
@@ -284,7 +284,7 @@
 </ol>
 
 <h3>3.3 Before: ตารางดิบก่อน Normalize (Unnormalized Form — UNF)</h3>
-<p>เรามาแปลงตารางดิบที่รวมข้อมูลทุกอย่างปนกันในตารางเดียวนี้ ไปสู่ <strong>1NF → 2NF → 3NF</strong> ทีละขั้นครับ สังเกตว่าช่อง <code>tx_list</code> ยังเป็น <strong>Repeating Group</strong> (มี 2 รายการซ้อนในช่องเดียว) และเก็บชื่อเจ้าของกับชื่อสำนักงานซ้ำทุกแถว:</p>
+<p>เรามาแปลงตารางดิบที่รวมข้อมูลทุกอย่างปนกันในตารางเดียวนี้ ไปสู่ <strong>1NF → 2NF → 3NF</strong> ทีละขั้นตอน โดยสังเกตว่าช่อง <code>tx_list</code> ยังเป็น <strong>Repeating Group</strong> (มี 2 รายการซ้อนในช่องเดียว) และเก็บชื่อเจ้าของกับชื่อสำนักงานซ้ำทุกแถว:</p>
 <div class="table-wrap">
   <table>
     <caption>ตารางก่อน Normalize (UNF): มีค่าหลายค่าในช่องเดียวและข้อมูลซ้ำซ้อน</caption>
@@ -397,7 +397,7 @@
 
 <h3>3.6 ขั้นที่ 3 (3NF): ขจัด Transitive Dependency (After สุดท้ายพร้อมใช้งาน)</h3>
 <p><strong>กฎ 3NF:</strong> ต้องผ่าน 2NF ก่อน และ<strong>ห้ามคอลัมน์ที่ไม่ใช่คีย์ไปขึ้นต่อกันเองเป็นลูกโซ่ (<code>A → B → C</code>)</strong><br>
-ใน <code>PLOTS_2NF</code> จะเห็นลูกโซ่ <code>deed_no → office_id → office_name</code> และ <code>deed_no → owner_id → owner_name</code> จึงต้องดึงข้อมูลคน (<code>USERS</code>) และข้อมูลสำนักงาน (<code>LAND_OFFICES</code>) แยกออกไปเป็นตารางอิสระ ได้โครงสร้าง <strong>3NF ที่สะอาด ปลอด Anomaly ทั้ง 3 ข้อ</strong> ดังนี้ครับ:</p>
+ใน <code>PLOTS_2NF</code> จะเห็นลูกโซ่ <code>deed_no → office_id → office_name</code> และ <code>deed_no → owner_id → owner_name</code> จึงต้องดึงข้อมูลคน (<code>USERS</code>) และข้อมูลสำนักงาน (<code>LAND_OFFICES</code>) แยกออกไปเป็นตารางอิสระ ได้โครงสร้าง <strong>3NF ที่สะอาด ปลอด Anomaly ทั้ง 3 ประการ</strong> ดังนี้:</p>
 <div class="table-wrap">
   <table>
     <caption>After (3NF): ตารางอิสระ 4 ตารางที่ปราศจากความซ้ำซ้อนและ Anomaly</caption>
@@ -443,7 +443,7 @@
         title: '4. คำสั่ง SQL พื้นฐาน: DDL, DML, DQL และ SELECT / WHERE / ORDER BY',
         analogyBox: {
           title: 'เปรียบเทียบให้เห็นภาพ: ภาษาสั่งงานบรรณารักษ์ฐานข้อมูล',
-          body: '<strong>SQL (Structured Query Language)</strong> คือ "ภาษามาตรฐานกลาง" ที่เราใช้พูดคุยกับระบบ RDBMS ทุกยี่ห้อ ไม่ว่าจะเป็นการสร้างตู้เอกสารใหม่ (<strong>DDL</strong>), การเพิ่ม/แก้ไข/ลบใบทะเบียน (<strong>DML</strong>), การเขียนใบเบิกขอค้นหาข้อมูลตามเงื่อนไข (<strong>DQL</strong>), การแจกกุญแจสิทธิ์ (<strong>DCL</strong>) หรือการสั่งยืนยัน/ยกเลิกภารกิจ (<strong>TCL</strong>) ครับ'
+          body: '<strong>SQL (Structured Query Language)</strong> คือ "ภาษามาตรฐานกลาง" ที่เราใช้พูดคุยกับระบบ RDBMS ทุกยี่ห้อ ไม่ว่าจะเป็นการสร้างตู้เอกสารใหม่ (<strong>DDL</strong>), การเพิ่ม/แก้ไข/ลบใบทะเบียน (<strong>DML</strong>), การเขียนใบเบิกขอค้นหาข้อมูลตามเงื่อนไข (<strong>DQL</strong>), การแจกกุญแจสิทธิ์ (<strong>DCL</strong>) หรือการสั่งยืนยัน/ควบคุมธุรกรรม (<strong>TCL</strong>)'
         },
         bodyHtml: `
 <h3>4.1 5 หมวดคำสั่งของภาษา SQL (DDL / DML / DQL / DCL / TCL) พร้อมตัวอย่างจริง</h3>
@@ -512,7 +512,7 @@ REVOKE DELETE ON land_plots FROM officer_role;</code></pre>
 </ul>
 
 <h3>4.3 ลำดับการทำงานจริงของ SQL (Query Execution Order)</h3>
-<p>ข้อสอบชอบหลอกเรื่องนี้มาก! ถึงแม้เวลาพิมพ์โค้ดเราจะขึ้นต้นด้วย <code>SELECT</code> เป็นบรรทัดแรก แต่ระบบฐานข้อมูลจะประมวลผลจริงตามลำดับ 7 ขั้นนี้ครับ:</p>
+<p>ข้อสอบชอบหลอกเรื่องนี้มาก! ถึงแม้เวลาพิมพ์โค้ดเราจะขึ้นต้นด้วย <code>SELECT</code> เป็นบรรทัดแรก แต่ระบบฐานข้อมูลจะประมวลผลจริงตามลำดับ 7 ขั้นดังนี้:</p>
 <pre tabindex="0"><code>1. FROM / JOIN    -- ดึงตารางต้นทางและเชื่อมตารางก่อน
 2. WHERE          -- กรองแถวดิบทีละแถว (ยังใช้ชื่อ Alias ใน SELECT หรือ COUNT/SUM ไม่ได้!)
 3. GROUP BY       -- จัดกลุ่มแถวตามคอลัมน์ที่ระบุ
@@ -521,7 +521,7 @@ REVOKE DELETE ON land_plots FROM officer_role;</code></pre>
 6. ORDER BY       -- เรียงลำดับผลลัพธ์ (ASC น้อยไปมาก / DESC มากไปน้อย)
 7. LIMIT          -- ตัดเอาเฉพาะจำนวนแถวสูงสุดที่ต้องการ</code></pre>
 
-<p>ลองกดปุ่ม <strong>รันคำสั่ง SQL</strong> ด้านล่างเพื่อทดสอบดึง 5 แปลงที่ดินที่มีราคาประเมินต่อตารางวาสูงสุดจากตาราง <code>land_plots</code> ได้เลยครับ (หรือลองแก้เพิ่มเงื่อนไข <code>WHERE deed_type = 'น.ส.4 จ.'</code> ดูด้วยตัวเอง!)</p>`,
+<p>ลองกดปุ่ม <strong>รันคำสั่ง SQL</strong> ด้านล่างเพื่อทดสอบดึง 5 แปลงที่ดินที่มีราคาประเมินต่อตารางวาสูงสุดจากตาราง <code>land_plots</code> (สามารถทดลองปรับเงื่อนไข <code>WHERE deed_type = 'น.ส.4 จ.'</code> เพิ่มเติมได้)</p>`,
         sqlTryIt: {
           title: 'ลองรันจริง #1: ค้นหาแปลงที่ดินราคาประเมินสูงสุด 5 อันดับแรก',
           description: 'ใช้คำสั่ง SELECT, ORDER BY DESC และ LIMIT กับตาราง land_plots',
@@ -534,11 +534,11 @@ REVOKE DELETE ON land_plots FROM officer_role;</code></pre>
         title: '5. การเชื่อมตาราง (JOIN) และฟังก์ชันสรุปผล (GROUP BY / HAVING)',
         analogyBox: {
           title: 'เปรียบเทียบให้เห็นภาพ: INNER JOIN (จับคู่เฉพาะคนมีคู่) vs LEFT JOIN (เช็กชื่อฝั่งซ้ายครบทุกคน)',
-          body: 'ลองนึกว่ามีโต๊ะรายชื่อสำนักงานอยู่ฝั่งซ้าย และโต๊ะแปลงที่ดินอยู่ฝั่งขวา:<br>• <strong>INNER JOIN:</strong> ยอมให้เข้าห้องเฉพาะคู่ที่จับมือกันครบทั้งสองฝั่ง (สำนักงานไหนยังไม่มีแปลงที่ดินในระบบ จะถูกคัดออกไม่แสดง!)<br>• <strong>LEFT JOIN:</strong> รักษา<strong>รายชื่อฝั่งซ้ายไว้ครบ 100%</strong> ใครมีคู่ก็จับคู่มาแสดง ส่วนสำนักงานที่ยังไม่มีแปลงที่ดิน ก็ยังแสดงชื่ออยู่โดยช่องข้อมูลแปลงฝั่งขวาจะเป็น <code>NULL</code> ครับ!'
+          body: 'ลองนึกว่ามีโต๊ะรายชื่อสำนักงานอยู่ฝั่งซ้าย และโต๊ะแปลงที่ดินอยู่ฝั่งขวา:<br>• <strong>INNER JOIN:</strong> ยอมให้เข้าห้องเฉพาะคู่ที่จับมือกันครบทั้งสองฝั่ง (สำนักงานไหนยังไม่มีแปลงที่ดินในระบบ จะถูกคัดออกไม่แสดง!)<br>• <strong>LEFT JOIN:</strong> รักษา<strong>รายชื่อฝั่งซ้ายไว้ครบ 100%</strong> ใครมีคู่ก็จับคู่มาแสดง ส่วนสำนักงานที่ยังไม่มีแปลงที่ดิน ก็ยังแสดงชื่ออยู่โดยช่องข้อมูลแปลงฝั่งขวาจะเป็น <code>NULL</code>'
         },
         bodyHtml: `
 <h3>5.1 JOIN คืออะไร? ดูตัวอย่าง Input และ Output ของ <code>INNER JOIN</code> vs <code>LEFT JOIN</code></h3>
-<p>หลังจากที่เราทำ Normalization แยกข้อมูลออกเป็นหลายตารางแล้ว (เช่น <code>land_plots</code> เก็บแค่ตัวเลข <code>office_id</code> ไม่ได้เก็บชื่อสำนักงาน) เวลาต้องการออกรายงานที่แสดงทั้ง<em>ชื่อสำนักงาน</em>และ<em>เลขโฉนด</em>พร้อมกัน เราจึงต้องใช้คำสั่ง <strong>JOIN</strong> มาจับคู่แถวจากสองตารางเข้าด้วยกันครับ</p>
+<p>หลังจากที่เราทำ Normalization แยกข้อมูลออกเป็นหลายตารางแล้ว (เช่น <code>land_plots</code> เก็บแค่ตัวเลข <code>office_id</code> ไม่ได้เก็บชื่อสำนักงาน) เวลาต้องการออกรายงานที่แสดงทั้ง<em>ชื่อสำนักงาน</em>และ<em>เลขโฉนด</em>พร้อมกัน เราจึงต้องใช้คำสั่ง <strong>JOIN</strong> มาจับคู่แถวจากสองตารางเข้าด้วยกัน</p>
 <p>เพื่อให้เห็นภาพชัดแบบไม่สับสน ลองดูข้อมูลจำลองขนาดเล็ก 2 ตารางนี้ (สังเกตว่า <strong>สำนักงานรหัส 8 สงขลา ยังไม่มีแปลงที่ดิน</strong> ส่วนอีก 2 แห่งมีแปลงจับคู่):</p>
 
 <div class="table-wrap">
@@ -622,7 +622,7 @@ REVOKE DELETE ON land_plots FROM officer_role;</code></pre>
 </div>
 
 <h3>5.3 Aggregate Functions, <code>GROUP BY</code> และ <code>HAVING</code> (vs <code>WHERE</code>)</h3>
-<p><strong>Aggregate Functions (ฟังก์ชันสรุปรวมกลุ่ม)</strong> มี 5 ตัวพื้นฐานคือ <code>COUNT()</code> (นับจำนวน), <code>SUM()</code> (ผลรวม), <code>AVG()</code> (ค่าเฉลี่ย), <code>MAX()</code> (สูงสุด), <code>MIN()</code> (ต่ำสุด) ซึ่งจะยุบหลายแถวในกลุ่มเดียวกันให้เหลือ 1 คำตอบ โดยมีกฎเหล็ก 3 ข้อที่ออกสอบประจำครับ:</p>
+<p><strong>Aggregate Functions (ฟังก์ชันสรุปรวมกลุ่ม)</strong> มี 5 ตัวพื้นฐานคือ <code>COUNT()</code> (นับจำนวน), <code>SUM()</code> (ผลรวม), <code>AVG()</code> (ค่าเฉลี่ย), <code>MAX()</code> (สูงสุด), <code>MIN()</code> (ต่ำสุด) ซึ่งจะยุบหลายแถวในกลุ่มเดียวกันให้เหลือ 1 คำตอบ โดยมีกฎสำคัญ 3 ข้อที่ออกสอบประจำ:</p>
 <ol>
   <li><strong>กฎของ <code>GROUP BY</code>:</strong> เมื่อนำคอลัมน์ปกติ (เช่น <code>o.office_name</code>) มาแสดงคู่กับฟังก์ชันสรุปผล (เช่น <code>COUNT(p.plot_id)</code>) ใน <code>SELECT</code> ต้องใส่คอลัมน์ปกตินั้นไว้หลัง <code>GROUP BY</code> เสมอ</li>
   <li><strong>ข้อแตกต่างของ <code>COUNT(*)</code> vs <code>COUNT(column)</code>:</strong> <code>COUNT(*)</code> นับทุกแถวรวมแถวที่เป็น <code>NULL</code> ด้วย ส่วน <code>COUNT(p.plot_id)</code> จะนับเฉพาะแถวที่<strong>ไม่เป็น <code>NULL</code></strong>! ดังนั้นถ้าทำ <code>LEFT JOIN</code> เพื่อนับจำนวนแปลงของสำนักงานที่ยังไม่มีแปลงเลย ต้องใช้ <code>COUNT(p.plot_id)</code> จึงจะได้เลข <code>0</code> (ถ้าเผลอใช้ <code>COUNT(*)</code> จะได้ <code>1</code> เพราะแถวสงขลายังมีอยู่!)</li>
@@ -635,7 +635,7 @@ HAVING COUNT(p.plot_id) &gt;= 2;</code></pre>
   </li>
 </ol>
 
-<p>ด้านล่างนี้เป็นตัวอย่างคิวรีจริงแบบ <strong>INNER JOIN</strong> เชื่อมตาราง <code>land_plots</code> เข้ากับ <code>users</code> และ <code>land_offices</code> กดรันดูผลลัพธ์ได้เลยครับ:</p>`,
+<p>ด้านล่างนี้เป็นตัวอย่างคิวรีจริงแบบ <strong>INNER JOIN</strong> เชื่อมตาราง <code>land_plots</code> เข้ากับ <code>users</code> และ <code>land_offices</code> สามารถกด Run เพื่อดูผลลัพธ์ได้ทันที:</p>`,
         sqlTryIt: {
           title: 'ลองรันจริง #2: เชื่อมตาราง land_plots กับ users และ land_offices (JOIN)',
           description: 'ดูชื่อเจ้าของที่ดิน เลขโฉนด สำนักงานที่ดินที่สังกัด และราคาประเมินต่อตารางวา',

@@ -110,16 +110,26 @@
       return;
     }
 
-    var allOrdered = typeof registry.getAllLessonsOrdered === 'function' ? registry.getAllLessonsOrdered() : [];
+    var trackLessons = [];
+    if (lesson.agencyId === 'police-admin' && typeof registry.getAgencyLessons === 'function') {
+      trackLessons = registry.getAgencyLessons('police-admin');
+    } else if ((lesson.category === 'core' || lesson.agencyId === 'dol') && typeof registry.getCoreLessons === 'function' && typeof registry.getAgencyLessons === 'function') {
+      trackLessons = registry.getCoreLessons().concat(registry.getAgencyLessons('dol'));
+    } else if (lesson.agencyId && typeof registry.getAgencyLessons === 'function') {
+      trackLessons = registry.getAgencyLessons(lesson.agencyId);
+    } else {
+      trackLessons = typeof registry.getAllLessonsOrdered === 'function' ? registry.getAllLessonsOrdered() : [];
+    }
+
     var currentIdx = -1;
-    for (var idx = 0; idx < allOrdered.length; idx += 1) {
-      if (allOrdered[idx].id === lesson.id) {
+    for (var idx = 0; idx < trackLessons.length; idx += 1) {
+      if (trackLessons[idx].id === lesson.id) {
         currentIdx = idx;
         break;
       }
     }
-    var prevLesson = currentIdx > 0 ? allOrdered[currentIdx - 1] : null;
-    var nextLesson = currentIdx >= 0 && currentIdx < allOrdered.length - 1 ? allOrdered[currentIdx + 1] : null;
+    var prevLesson = currentIdx > 0 ? trackLessons[currentIdx - 1] : null;
+    var nextLesson = currentIdx >= 0 && currentIdx < trackLessons.length - 1 ? trackLessons[currentIdx + 1] : null;
 
     var isCompleted = stateApi ? stateApi.isLessonCompleted(lesson.id) : false;
     var categoryLabel = findAgencyLabel(lesson, registry);
@@ -359,7 +369,7 @@
           escapeHtml(nextLesson.shortTitle || nextLesson.title) +
           '</span> ' +
           '<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>'
-        : '<a href="#mock-exam" class="btn btn-accent"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> พร้อมแล้ว! ลุยข้อสอบจำลอง 50 ข้อ</a>') +
+        : '<a href="#mock-exam" class="btn btn-accent"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> เข้าสู่ห้องสอบจำลองเพื่อประเมินผล</a>') +
       '</div>' +
       '</nav>' +
       '</div>';

@@ -196,6 +196,8 @@
     html += '</div>';
 
     // Practice Tools & Guide
+    var mockExams = typeof gp.getMockExams === 'function' ? gp.getMockExams() : (gp.mockExam ? [gp.mockExam] : []);
+    var mockLabel = mockExams.length > 1 ? 'ข้อสอบจำลอง (' + mockExams.length + ' สนามสอบ)' : 'ข้อสอบจำลอง 50 ข้อ';
     html += '<div class="nav-group">';
     html += '<div class="nav-group-label"><span>เครื่องมือฝึกซ้อม & คู่มือ</span></div>';
     html += '<ul class="nav-list">';
@@ -218,7 +220,7 @@
     html += buildNavItemHtml(
       'mock-exam',
       'fa-solid fa-clipboard-check',
-      'ข้อสอบจำลอง 50 ข้อ',
+      mockLabel,
       '',
       false,
       activeRoute === 'mock-exam'
@@ -338,7 +340,7 @@
       titlePrefix = 'ลานซ้อมคำสั่ง SQL';
     } else if (cleanRoute === 'mock-exam') {
       viewKey = 'mock-exam';
-      titlePrefix = 'ข้อสอบจำลอง 50 ข้อ';
+      titlePrefix = 'ข้อสอบจำลอง';
     } else if (cleanRoute === 'guide') {
       viewKey = 'guide';
       titlePrefix = 'คู่มือขึ้นเว็บ & เพิ่มโมดูลกรม';

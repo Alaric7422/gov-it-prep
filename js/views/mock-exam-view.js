@@ -1,15 +1,24 @@
 /**
- * Mock Exam View: 50-question simulation (25 Core IT + 25 DOL Domain)
- * with Practice Mode (per-question immediate Thai explanations) & Real Exam Mode (60-min timer),
- * sticky navigator grid, native <dialog> submit confirmation, domain/topic analytics,
- * and filterable 4-option explanation review.
+ * Mock Exam View: Multi-exam simulation supporting both DOL (50 questions) and
+ * Royal Thai Police Administrative Track (50 questions) with dynamic domain metadata,
+ * Practice Mode & Real Exam Mode (60-min timer), sticky navigator grid, native <dialog>,
+ * per-exam history/analytics, and filterable 4-option explanation review.
  */
 (function (global) {
   'use strict';
 
   var THAI_LETTERS = ['ก', 'ข', 'ค', 'ง'];
 
+  var DEFAULT_DOMAIN_META = {
+    'core-it': { id: 'core-it', label: 'หมวดวิชาการคอมพิวเตอร์ (Core IT)', shortLabel: 'Core IT', badgeClass: 'badge-primary' },
+    'dol-domain': { id: 'dol-domain', label: 'หมวดเฉพาะทางกรมที่ดิน (DOL)', shortLabel: 'กรมที่ดิน', badgeClass: 'badge-accent' },
+    'police-it': { id: 'police-it', label: 'เทคโนโลยีสารสนเทศและคอมพิวเตอร์', shortLabel: 'IT & Office', badgeClass: 'badge-primary' },
+    'police-saraban': { id: 'police-saraban', label: 'ระเบียบงานสารบรรณฯ และลักษณะที่ 54', shortLabel: 'งานสารบรรณ', badgeClass: 'badge-accent' },
+    'police-law': { id: 'police-law', label: 'กฎหมายที่ประชาชนควรรู้', shortLabel: 'กฎหมาย', badgeClass: 'badge-success' }
+  };
+
   var localState = {
+    selectedExamId: null,
     phase: 'start', // 'start' | 'active' | 'results'
     mode: 'exam', // 'exam' | 'practice'
     currentIndex: 0,
@@ -20,7 +29,7 @@
     durationLimitSeconds: 3600,
     timerId: null,
     activeResult: null,
-    reviewFilter: 'all' // 'all' | 'wrong' | 'core-it' | 'dol-domain'
+    reviewFilter: 'all' // 'all' | 'wrong' | <domainId>
   };
 
   function escapeHtml(str) {
@@ -71,10 +80,61 @@
     }
   }
 
-  function getDomainLabel(domain) {
-    if (domain === 'core-it') return 'วิชาการคอมพิวเตอร์ (Core IT)';
-    if (domain === 'dol-domain') return 'เฉพาะทางกรมที่ดิน (DOL)';
-    return domain || 'ทั่วไป';
+  function getExamList(registry) {
+    if (typeof registry.getMockExams === 'function') {
+      return registry.getMockExams();
+    }
+    return registry.mockExam ? [registry.mockExam] : [];
+  }
+
+  function getActiveExam(registry) {
+    var list = getExamList(registry);
+    if (!list.length) return null;
+    if (localState.selectedExamId) {
+      for (var i = 0; i < list.length; i += 1) {
+        if (list[i].id === localState.selectedExamId) return list[i];
+      }
+    }
+    localState.selectedExamId = list[0].id;
+    return list[0];
+  }
+
+  function getExamDomains(exam) {
+    if (exam && Array.isArray(exam.domains) && exam.domains.length) {
+      return exam.domains;
+    }
+    var questions = exam && Array.isArray(exam.questions) ? exam.questions : [];
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < questions.length; i += 1) {
+      var dom = questions[i].domain || 'general';
+      if (!seen[dom]) {
+        seen[dom] = true;
+        out.push(
+          DEFAULT_DOMAIN_META[dom] || {
+            id: dom,
+            label: dom,
+            shortLabel: dom,
+            badgeClass: out.length % 2 === 0 ? 'badge-primary' : 'badge-accent'
+          }
+        );
+      }
+    }
+    return out;
+  }
+
+  function getDomainMeta(exam, domainId) {
+    var domains = getExamDomains(exam);
+    for (var i = 0; i < domains.length; i += 1) {
+      if (domains[i].id === domainId) return domains[i];
+    }
+    if (DEFAULT_DOMAIN_META[domainId]) return DEFAULT_DOMAIN_META[domainId];
+    return {
+      id: domainId || 'general',
+      label: domainId || 'ทั่วไป',
+      shortLabel: domainId || 'ทั่วไป',
+      badgeClass: 'badge-primary'
+    };
   }
 
   function stopTimer() {
@@ -84,15 +144,24 @@
     }
   }
 
-  function computeExamStats(questions, answers) {
+  function computeExamStats(exam, answers) {
+    var questions = Array.isArray(exam.questions) ? exam.questions : [];
     var total = questions.length;
     var score = 0;
     var answeredCount = 0;
 
-    var domainBreakdown = {
-      'core-it': { label: 'หมวดวิชาการคอมพิวเตอร์', score: 0, total: 0 },
-      'dol-domain': { label: 'หมวดเฉพาะทางกรมที่ดิน', score: 0, total: 0 }
-    };
+    var domainBreakdown = {};
+    var domains = getExamDomains(exam);
+    for (var d = 0; d < domains.length; d += 1) {
+      domainBreakdown[domains[d].id] = {
+        label: domains[d].label,
+        shortLabel: domains[d].shortLabel || domains[d].label,
+        badgeClass: domains[d].badgeClass || 'badge-primary',
+        score: 0,
+        total: 0
+      };
+    }
+
     var topicMap = {};
     var topicOrder = [];
 
@@ -105,9 +174,16 @@
       if (isAnswered) answeredCount += 1;
       if (isCorrect) score += 1;
 
-      var dom = q.domain || 'core-it';
+      var dom = q.domain || (domains[0] ? domains[0].id : 'general');
       if (!domainBreakdown[dom]) {
-        domainBreakdown[dom] = { label: getDomainLabel(dom), score: 0, total: 0 };
+        var meta = getDomainMeta(exam, dom);
+        domainBreakdown[dom] = {
+          label: meta.label,
+          shortLabel: meta.shortLabel || meta.label,
+          badgeClass: meta.badgeClass || 'badge-primary',
+          score: 0,
+          total: 0
+        };
       }
       domainBreakdown[dom].total += 1;
       if (isCorrect) domainBreakdown[dom].score += 1;
@@ -155,7 +231,7 @@
         THAI_LETTERS[q.correctIndex] +
         '</span>'
       : isCorrect
-      ? '<span class="quiz-feedback-badge is-correct"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ถูกต้อง!</span>'
+      ? '<span class="quiz-feedback-badge is-correct"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ถูกต้อง</span>'
       : '<span class="quiz-feedback-badge is-wrong"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> ยังไม่ถูก — คำตอบที่ถูกคือข้อ ' +
         THAI_LETTERS[q.correctIndex] +
         '</span>';
@@ -205,24 +281,94 @@
     );
   }
 
-  function renderStartScreen(containerEl, exam, stateApi) {
+  function renderStartScreen(containerEl, exam, exams, stateApi) {
     var questions = Array.isArray(exam.questions) ? exam.questions : [];
-    var coreCount = 0;
-    var dolCount = 0;
+    var domains = getExamDomains(exam);
+
+    var domainCounts = {};
     for (var i = 0; i < questions.length; i += 1) {
-      if (questions[i].domain === 'dol-domain') dolCount += 1;
-      else coreCount += 1;
+      var dKey = questions[i].domain || 'general';
+      domainCounts[dKey] = (domainCounts[dKey] || 0) + 1;
     }
 
-    var history = stateApi ? stateApi.getMockHistory() : [];
-    var best = stateApi ? stateApi.getBestMockScore() : null;
+    var domainSummaryText = domains
+      .map(function (d) {
+        return escapeHtml(d.label) + ' <strong>' + (domainCounts[d.id] || 0) + ' ข้อ</strong>';
+      })
+      .join(' • ');
+
+    var history = stateApi ? stateApi.getMockHistory(exam.id) : [];
+    var best = stateApi ? stateApi.getBestMockScore(exam.id) : null;
+
+    var selectorHtml = '';
+    if (exams.length > 1) {
+      var selectorCards = exams
+        .map(function (ex) {
+          var isSelected = ex.id === exam.id;
+          var exBest = stateApi ? stateApi.getBestMockScore(ex.id) : null;
+          var exTotal = Array.isArray(ex.questions) ? ex.questions.length : 50;
+          return (
+            '<button type="button" class="card text-left flex flex-col gap-2 transition-all ' +
+            (isSelected ? 'ring-2' : 'opacity-85 hover:opacity-100') +
+            '" style="' +
+            (isSelected ? 'border-color: var(--color-primary); box-shadow: var(--shadow-md);' : '') +
+            '" data-exam-select="' +
+            escapeHtml(ex.id) +
+            '" aria-pressed="' +
+            (isSelected ? 'true' : 'false') +
+            '">' +
+            '<div class="flex items-center justify-between gap-2 w-full">' +
+            '<span class="badge-pill ' +
+            (isSelected ? 'badge-primary' : '') +
+            '">' +
+            (isSelected ? '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> กำลังเลือก' : 'คลิกเพื่อเลือกชุดนี้') +
+            '</span>' +
+            '<span class="font-mono text-xs text-muted">' +
+            exTotal +
+            ' ข้อ • ' +
+            (ex.durationMinutes || 60) +
+            ' นาที</span>' +
+            '</div>' +
+            '<div class="font-heading font-semibold text-base">' +
+            escapeHtml(ex.shortTitle || ex.title) +
+            '</div>' +
+            '<div class="text-xs text-muted">' +
+            escapeHtml(ex.subtitle || '') +
+            '</div>' +
+            (exBest
+              ? '<div class="text-xs font-mono text-primary-token pt-1">สถิติสูงสุด: ' +
+                exBest.score +
+                '/' +
+                exBest.total +
+                ' (' +
+                exBest.percentage +
+                '%)</div>'
+              : '<div class="text-xs text-muted pt-1">ยังไม่มีประวัติการทำชุดนี้</div>') +
+            '</button>'
+          );
+        })
+        .join('');
+
+      selectorHtml =
+        '<section class="space-y-3" aria-labelledby="exam-selector-heading">' +
+        '<h2 id="exam-selector-heading" class="flex items-center gap-2 text-base font-semibold">' +
+        '<i class="fa-solid fa-list-ul text-primary-token" aria-hidden="true"></i>' +
+        '<span>เลือกสนามสอบจำลอง (' +
+        exams.length +
+        ' ชุด)</span>' +
+        '</h2>' +
+        '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+        selectorCards +
+        '</div>' +
+        '</section>';
+    }
 
     var historyHtml = '';
     if (!history.length) {
       historyHtml =
         '<div class="callout callout-info">' +
-        '<div class="callout-title"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> ยังไม่มีประวัติการสอบจำลอง</div>' +
-        '<p class="text-sm">เมื่อคุณส่งข้อสอบจำลองแต่ละครั้ง สถิติคะแนนและรายละเอียดคำตอบจะถูกบันทึกไว้ที่นี่เพื่อใช้วัดพัฒนาการครับ</p>' +
+        '<div class="callout-title"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> ยังไม่มีประวัติการสอบจำลองในชุดนี้</div>' +
+        '<p class="text-sm">เมื่อส่งข้อสอบจำลองแต่ละครั้ง สถิติคะแนนและรายละเอียดคำตอบจะถูกบันทึกไว้ที่นี่เพื่อใช้วัดพัฒนาการ</p>' +
         '</div>';
     } else {
       var rows = history
@@ -286,6 +432,7 @@
 
     containerEl.innerHTML =
       '<div class="space-y-6">' +
+      selectorHtml +
       '<header class="hero-card cadastral-grid space-y-4">' +
       '<div class="flex flex-wrap items-center gap-2">' +
       '<span class="badge-pill badge-accent"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Mock Exam Simulation</span>' +
@@ -305,18 +452,16 @@
         : '') +
       '</div>' +
       '<h1>' +
-      escapeHtml(exam.title || 'ข้อสอบจำลองเสมือนจริง: นักวิชาการคอมพิวเตอร์ปฏิบัติการ (กรมที่ดิน)') +
+      escapeHtml(exam.title || 'ข้อสอบจำลองเสมือนจริง') +
       '</h1>' +
       '<p class="text-muted prose-content">' +
       'วัดความพร้อมก่อนเข้าห้องสอบจริงด้วยข้อสอบ <strong>' +
       questions.length +
-      ' ข้อ</strong> ครอบคลุมทั้งวิชาการคอมพิวเตอร์ <strong>' +
-      coreCount +
-      ' ข้อ</strong> และความรู้เฉพาะทางกรมที่ดิน <strong>' +
-      dolCount +
-      ' ข้อ</strong> เกณฑ์ผ่านมาตรฐานราชการตั้งแต่ <strong>60% (' +
+      ' ข้อ</strong> ครอบคลุม: ' +
+      domainSummaryText +
+      ' (เกณฑ์ผ่านมาตรฐานราชการตั้งแต่ <strong>60% / ' +
       Math.ceil(questions.length * 0.6) +
-      ' ข้อ)</strong> ขึ้นไป' +
+      ' ข้อ</strong> ขึ้นไป)' +
       '</p>' +
       '</header>' +
       '<section class="space-y-4" aria-labelledby="exam-mode-heading">' +
@@ -329,7 +474,7 @@
       '<h3 class="text-lg font-semibold">โหมดฝึกทำ (ตรวจเฉลยละเอียดทีละข้อ)</h3>' +
       '<ul class="list-disc pl-5 text-sm text-muted space-y-1.5">' +
       '<li>เมื่อเลือกคำตอบในแต่ละข้อ ระบบจะตรวจถูก-ผิดพร้อมแสดง<strong>คำอธิบายทั้ง 4 ตัวเลือก (ก/ข/ค/ง)</strong> ทันที</li>' +
-      '<li>ไม่บังคับตัดเวลา (แสดงเวลาฝึกทำสะสม) เหมาะกับการทบทวนเนื้อหาให้แน่น</li>' +
+      '<li>ไม่บังคับตัดเวลา (แสดงเวลาฝึกทำสะสม) เหมาะสำหรับการทบทวนเนื้อหา</li>' +
       '<li>สามารถข้ามข้อ ปักธง และกดส่งสรุปผลวิเคราะห์รายหัวข้อได้ทุกเมื่อ</li>' +
       '</ul>' +
       '</div>' +
@@ -351,7 +496,7 @@
       '<li>สามารถเปลี่ยนคำตอบไปมาระหว่างข้อ 1–' +
       questions.length +
       ' และปักธงข้อที่ไม่แน่ใจไว้กลับมาทวนได้</li>' +
-      '<li>ตรวจคะแนน วิเคราะห์จุดอ่อน Core IT vs กรมที่ดิน และเปิดเฉลยทุกข้อหลังกดส่ง</li>' +
+      '<li>ตรวจคะแนน วิเคราะห์จุดอ่อนแยกตามหมวดวิชา และเปิดเฉลยทุกข้อหลังกดส่ง</li>' +
       '</ul>' +
       '</div>' +
       '<button type="button" class="btn btn-accent btn-lg w-full" data-exam-start="exam">' +
@@ -366,7 +511,7 @@
       '<div class="flex flex-wrap items-center justify-between gap-2">' +
       '<h2 id="exam-history-heading" class="flex items-center gap-2">' +
       '<i class="fa-solid fa-clock-rotate-left text-primary-token" aria-hidden="true"></i>' +
-      '<span>ประวัติผลการสอบที่ผ่านมา</span>' +
+      '<span>ประวัติผลการสอบชุดนี้</span>' +
       '</h2>' +
       '<span class="badge-pill">' +
       history.length +
@@ -375,6 +520,19 @@
       historyHtml +
       '</section>' +
       '</div>';
+
+    var selectBtns = containerEl.querySelectorAll('[data-exam-select]');
+    for (var sb = 0; sb < selectBtns.length; sb += 1) {
+      selectBtns[sb].addEventListener('click', function () {
+        var nextId = this.getAttribute('data-exam-select');
+        if (nextId && nextId !== localState.selectedExamId) {
+          localState.selectedExamId = nextId;
+          localState.activeResult = null;
+          localState.reviewFilter = 'all';
+          render(containerEl);
+        }
+      });
+    }
 
     var startBtns = containerEl.querySelectorAll('[data-exam-start]');
     for (var s = 0; s < startBtns.length; s += 1) {
@@ -445,8 +603,7 @@
 
   function finalizeExam(containerEl, exam, stateApi, autoSubmitted) {
     stopTimer();
-    var questions = Array.isArray(exam.questions) ? exam.questions : [];
-    var stats = computeExamStats(questions, localState.answers);
+    var stats = computeExamStats(exam, localState.answers);
     var elapsed = Math.max(
       1,
       localState.mode === 'exam'
@@ -455,6 +612,8 @@
     );
 
     var attemptPayload = {
+      examId: exam.id,
+      examTitle: exam.title || '',
       date: new Date().toISOString(),
       mode: localState.mode,
       score: stats.score,
@@ -497,6 +656,7 @@
 
     var qIdx = localState.currentIndex;
     var q = questions[qIdx];
+    var domMeta = getDomainMeta(exam, q.domain);
     var picked = localState.answers[qIdx];
     var isAnswered = typeof picked === 'number';
     var isFlagged = !!localState.flagged[qIdx];
@@ -514,7 +674,7 @@
     var isUrgent = localState.mode === 'exam' && remaining <= 300;
     var timerDisplay = localState.mode === 'exam' ? formatMMSS(remaining) : formatMMSS(localState.elapsedSeconds);
 
-    // Navigator Grid 1..50
+    // Navigator Grid 1..N
     var navButtonsHtml = questions
       .map(function (_, idx) {
         var ans = typeof localState.answers[idx] === 'number';
@@ -588,7 +748,7 @@
     containerEl.innerHTML =
       '<div class="space-y-5" data-exam-active-root>' +
       '<h1 class="visually-hidden">' +
-      escapeHtml(exam.title || 'ห้องสอบจำลอง 50 ข้อ') +
+      escapeHtml(exam.title || 'ห้องสอบจำลอง') +
       '</h1>' +
       // Sticky Header Bar
       '<div class="exam-sticky-bar space-y-3">' +
@@ -643,9 +803,9 @@
       total +
       '</span>' +
       '<span class="badge-pill ' +
-      (q.domain === 'dol-domain' ? 'badge-accent' : 'badge-primary') +
+      escapeHtml(domMeta.badgeClass || 'badge-primary') +
       '">' +
-      escapeHtml(getDomainLabel(q.domain)) +
+      escapeHtml(domMeta.label) +
       '</span>' +
       (q.topic ? '<span class="badge-pill">' + escapeHtml(q.topic) + '</span>' : '') +
       '</div>' +
@@ -860,7 +1020,7 @@
     }
 
     var answers = result.answers || {};
-    var computed = computeExamStats(questions, answers);
+    var computed = computeExamStats(exam, answers);
     var domainBreakdown = result.domainBreakdown && Object.keys(result.domainBreakdown).length
       ? result.domainBreakdown
       : computed.domainBreakdown;
@@ -869,21 +1029,25 @@
       : computed.topicBreakdown;
 
     var passed = (result.percentage || 0) >= 60;
+    var domains = getExamDomains(exam);
 
     // Domain cards
     var domainKeys = Object.keys(domainBreakdown);
+    var domainGridClass = domainKeys.length >= 3 ? 'grid grid-cols-1 md:grid-cols-3 gap-4' : 'grid grid-cols-1 md:grid-cols-2 gap-4';
     var domainCardsHtml = domainKeys
       .map(function (domKey) {
         var d = domainBreakdown[domKey];
+        var meta = getDomainMeta(exam, domKey);
+        var badgeCls = d.badgeClass || meta.badgeClass || 'badge-primary';
         var pct = d.total > 0 ? Math.round((d.score / d.total) * 100) : 0;
-        var isDol = domKey === 'dol-domain';
+        var isAccent = badgeCls === 'badge-accent';
         return (
           '<div class="card space-y-3">' +
           '<div class="flex items-center justify-between gap-2">' +
           '<span class="badge-pill ' +
-          (isDol ? 'badge-accent' : 'badge-primary') +
+          escapeHtml(badgeCls) +
           '">' +
-          escapeHtml(d.label || getDomainLabel(domKey)) +
+          escapeHtml(d.label || meta.label) +
           '</span>' +
           '<span class="font-mono font-semibold">' +
           d.score +
@@ -894,12 +1058,12 @@
           '%)</span>' +
           '</div>' +
           '<div class="progress-track" role="progressbar" aria-label="ผลคะแนน' +
-          escapeHtml(d.label || domKey) +
+          escapeHtml(d.label || meta.label) +
           '" aria-valuenow="' +
           pct +
           '" aria-valuemin="0" aria-valuemax="100">' +
           '<div class="progress-fill ' +
-          (isDol ? 'is-accent' : '') +
+          (isAccent ? 'is-accent' : '') +
           '" style="width: ' +
           pct +
           '%"></div>' +
@@ -914,6 +1078,7 @@
     var topicRowsHtml = topicKeys
       .map(function (key) {
         var t = topicBreakdown[key];
+        var meta = getDomainMeta(exam, t.domain);
         var pct = t.total > 0 ? Math.round((t.score / t.total) * 100) : 0;
         var weak = pct < 60;
         return (
@@ -922,9 +1087,9 @@
           escapeHtml(t.topic || key) +
           '</th>' +
           '<td><span class="badge-pill ' +
-          (t.domain === 'dol-domain' ? 'badge-accent' : 'badge-primary') +
+          escapeHtml(meta.badgeClass || 'badge-primary') +
           '">' +
-          (t.domain === 'dol-domain' ? 'กรมที่ดิน' : 'Core IT') +
+          escapeHtml(meta.shortLabel || meta.label) +
           '</span></td>' +
           '<td class="font-mono">' +
           t.score +
@@ -953,22 +1118,25 @@
       })
       .join('');
 
-    // Count wrong & domain questions for filter tabs
+    // Count wrong & dynamic domain questions for filter tabs
     var wrongCount = 0;
-    var coreCount = 0;
-    var dolCount = 0;
+    var domCountMap = {};
     for (var i = 0; i < questions.length; i += 1) {
       if (answers[i] !== questions[i].correctIndex) wrongCount += 1;
-      if (questions[i].domain === 'dol-domain') dolCount += 1;
-      else coreCount += 1;
+      var qDom = questions[i].domain || 'general';
+      domCountMap[qDom] = (domCountMap[qDom] || 0) + 1;
     }
 
     var filterDefs = [
       { id: 'all', label: 'ทั้งหมด (' + questions.length + ')' },
-      { id: 'wrong', label: 'เฉพาะข้อที่ผิด / ไม่ตอบ (' + wrongCount + ')' },
-      { id: 'core-it', label: 'วิชาการคอมพิวเตอร์ (' + coreCount + ')' },
-      { id: 'dol-domain', label: 'เฉพาะทางกรมที่ดิน (' + dolCount + ')' }
+      { id: 'wrong', label: 'เฉพาะข้อที่ผิด / ไม่ตอบ (' + wrongCount + ')' }
     ];
+    for (var dm = 0; dm < domains.length; dm += 1) {
+      filterDefs.push({
+        id: domains[dm].id,
+        label: (domains[dm].shortLabel || domains[dm].label) + ' (' + (domCountMap[domains[dm].id] || 0) + ')'
+      });
+    }
 
     var filterTabsHtml = filterDefs
       .map(function (f) {
@@ -977,7 +1145,7 @@
           '<button type="button" class="tab-btn' +
           (active ? ' is-active' : '') +
           '" data-review-filter="' +
-          f.id +
+          escapeHtml(f.id) +
           '" aria-pressed="' +
           (active ? 'true' : 'false') +
           '">' +
@@ -991,8 +1159,9 @@
     for (var idx = 0; idx < questions.length; idx += 1) {
       var q = questions[idx];
       if (localState.reviewFilter === 'wrong' && answers[idx] === q.correctIndex) continue;
-      if (localState.reviewFilter === 'core-it' && q.domain !== 'core-it') continue;
-      if (localState.reviewFilter === 'dol-domain' && q.domain !== 'dol-domain') continue;
+      if (localState.reviewFilter !== 'all' && localState.reviewFilter !== 'wrong' && q.domain !== localState.reviewFilter) {
+        continue;
+      }
       filteredIndices.push(idx);
     }
 
@@ -1000,18 +1169,19 @@
     if (!filteredIndices.length) {
       reviewCardsHtml =
         '<div class="callout callout-tip">' +
-        '<div class="callout-title"><i class="fa-solid fa-award" aria-hidden="true"></i> ไม่มีข้อผิดในตัวกรองนี้!</div>' +
-        '<p class="text-sm">คุณตอบถูกครบทุกข้อในหมวดที่เลือก หรือสามารถสลับดูตัวกรอง "ทั้งหมด" ได้</p>' +
+        '<div class="callout-title"><i class="fa-solid fa-award" aria-hidden="true"></i> ไม่มีข้อผิดในตัวกรองนี้</div>' +
+        '<p class="text-sm">ตอบถูกครบทุกข้อในหมวดที่เลือก หรือสามารถสลับดูตัวกรอง "ทั้งหมด" ได้</p>' +
         '</div>';
     } else {
       reviewCardsHtml = filteredIndices
         .map(function (qIdx) {
-          var q = questions[qIdx];
+          var qItem = questions[qIdx];
+          var qMeta = getDomainMeta(exam, qItem.domain);
           var picked = answers[qIdx];
-          var opts = Array.isArray(q.options) ? q.options : [];
+          var opts = Array.isArray(qItem.options) ? qItem.options : [];
           var optsHtml = opts
             .map(function (optText, optIdx) {
-              var isRight = optIdx === q.correctIndex;
+              var isRight = optIdx === qItem.correctIndex;
               var isPickedWrong = optIdx === picked && !isRight;
               var cls = 'quiz-option';
               if (isRight) cls += ' is-correct';
@@ -1038,19 +1208,19 @@
             (qIdx + 1) +
             '</span>' +
             '<span class="badge-pill ' +
-            (q.domain === 'dol-domain' ? 'badge-accent' : 'badge-primary') +
+            escapeHtml(qMeta.badgeClass || 'badge-primary') +
             '">' +
-            escapeHtml(getDomainLabel(q.domain)) +
+            escapeHtml(qMeta.label) +
             '</span>' +
-            (q.topic ? '<span class="badge-pill">' + escapeHtml(q.topic) + '</span>' : '') +
+            (qItem.topic ? '<span class="badge-pill">' + escapeHtml(qItem.topic) + '</span>' : '') +
             '</div>' +
             '<h3 class="quiz-question-text">' +
-            escapeHtml(q.question) +
+            escapeHtml(qItem.question) +
             '</h3>' +
             '<div class="quiz-options">' +
             optsHtml +
             '</div>' +
-            buildExplanationBlock(q, picked) +
+            buildExplanationBlock(qItem, picked) +
             '</article>'
           );
         })
@@ -1070,6 +1240,9 @@
       (passed ? 'fa-circle-check' : 'fa-rotate') +
       '" aria-hidden="true"></i> ' +
       (passed ? 'ผ่านเกณฑ์สอบมาตรฐาน (>= 60%)' : 'ยังไม่ถึงเกณฑ์ 60% — แนะนำทบทวนข้อที่พลาด') +
+      '</span>' +
+      '<span class="badge-pill">' +
+      escapeHtml(exam.shortTitle || exam.title) +
       '</span>' +
       '<span class="badge-pill">' +
       (result.mode === 'exam' ? 'โหมดสอบจริง' : 'โหมดฝึกทำ') +
@@ -1107,7 +1280,9 @@
       // Domain Breakdown
       '<section class="space-y-3" aria-labelledby="res-domain-heading">' +
       '<h2 id="res-domain-heading">สรุปคะแนนแยกตามหมวดวิชา</h2>' +
-      '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+      '<div class="' +
+      domainGridClass +
+      '">' +
       domainCardsHtml +
       '</div>' +
       '</section>' +
@@ -1173,7 +1348,8 @@
     if (!containerEl) return;
 
     var registry = global.GOV_PREP || {};
-    var exam = registry.mockExam;
+    var exams = getExamList(registry);
+    var exam = getActiveExam(registry);
     var stateApi = registry.state;
 
     if (!exam || !Array.isArray(exam.questions) || !exam.questions.length) {
@@ -1185,7 +1361,7 @@
       return;
     }
 
-    if (localState.phase === 'results' && stateApi && stateApi.getMockHistory().length === 0) {
+    if (localState.phase === 'results' && stateApi && stateApi.getMockHistory(exam.id).length === 0) {
       localState.phase = 'start';
       localState.activeResult = null;
     }
@@ -1195,7 +1371,7 @@
     } else if (localState.phase === 'results') {
       renderResultsScreen(containerEl, exam, stateApi);
     } else {
-      renderStartScreen(containerEl, exam, stateApi);
+      renderStartScreen(containerEl, exam, exams, stateApi);
     }
   }
 
